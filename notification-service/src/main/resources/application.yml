@@ -1,0 +1,20 @@
+server:
+  port: 8086
+
+spring:
+  datasource:
+    url: jdbc:postgresql://host.docker.internal:5432/notification_db
+    username: postgres
+    password: postgres
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
