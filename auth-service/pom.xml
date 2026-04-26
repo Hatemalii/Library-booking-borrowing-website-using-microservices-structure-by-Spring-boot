@@ -13,10 +13,6 @@
 
     <artifactId>auth-service</artifactId>
 
-    <properties>
-        <jjwt.version>0.11.5</jjwt.version>
-    </properties>
-
     <dependencies>
         <!-- Web -->
         <dependency>
@@ -91,7 +87,7 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- For the AOP Logger -->
+
         <dependency>
             <groupId>com.library</groupId>
             <artifactId>common</artifactId>
