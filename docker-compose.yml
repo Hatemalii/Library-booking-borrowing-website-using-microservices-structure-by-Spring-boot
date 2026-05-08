@@ -1,0 +1,78 @@
+# docker-compose.yml (dev — databases only)
+version: "3.9"
+
+services:
+
+  postgres-auth:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: lms_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - auth_data:/var/lib/postgresql/data
+
+  postgres-catalog:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: catalog_db
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: lms_dev
+    ports:
+      - "5434:5432"
+    volumes:
+      - catalog_data:/var/lib/postgresql/data
+
+  postgres-borrow:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: borrow_db
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: lms_dev
+    ports:
+      - "5435:5432"
+    volumes:
+      - borrow_data:/var/lib/postgresql/data
+
+  postgres-purchase:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: purchase_db
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: lms_dev
+    ports:
+      - "5436:5432"
+    volumes:
+      - purchase_data:/var/lib/postgresql/data
+
+  postgres-fines:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: fines_db
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: lms_dev
+    ports:
+      - "5437:5432"
+    volumes:
+      - fines_data:/var/lib/postgresql/data
+
+  postgres-notifications:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: lms_dev
+    ports:
+      - "5438:5432"
+    volumes:
+      - notification_data:/var/lib/postgresql/data
+
+volumes:
+  auth_data:
+  catalog_data:
+  borrow_data:
+  purchase_data:
+  fines_data:
+  notification_data:

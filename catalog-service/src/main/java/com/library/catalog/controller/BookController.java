@@ -1,0 +1,69 @@
+package com.library.catalog.controller;
+
+import com.library.catalog.dto.BookRequestDTO;
+import com.library.catalog.model.Book;
+import com.library.catalog.service.BookService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/books")
+@RequiredArgsConstructor
+public class BookController {
+
+    private final BookService bookService;
+
+
+    @GetMapping
+    public ResponseEntity<List<Book>> getBooks(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String author,
+            @RequestParam(required = false) String genre) {
+
+        return ResponseEntity.ok(bookService.searchBooks(title, author, genre));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Book> getBookById(@PathVariable Long id) {
+        return ResponseEntity.ok(bookService.getBookById(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<Book> addBook(@RequestBody BookRequestDTO dto) {
+        return ResponseEntity.ok(bookService.addBook(dto));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Book> updateBook(@PathVariable Long id,
+                                           @RequestBody BookRequestDTO dto) {
+        return ResponseEntity.ok(bookService.updateBook(id, dto));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
+        bookService.deleteBook(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/availability")
+    public ResponseEntity<Boolean> checkAvailability(@PathVariable Long id) {
+        return ResponseEntity.ok(bookService.checkAvailability(id));
+    }
+
+
+    @PatchMapping("/{id}/borrow-stock")
+    public ResponseEntity<Void> updateBorrowStock(@PathVariable Long id,
+                                                  @RequestParam int delta) {
+        bookService.updateBorrowStock(id, delta);
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/{id}/purchase-stock")
+    public ResponseEntity<Void> updatePurchaseStock(@PathVariable Long id,
+                                                    @RequestParam int delta) {
+        bookService.updatePurchaseStock(id, delta);
+        return ResponseEntity.ok().build();
+    }
+}
