@@ -1,0 +1,16 @@
+package com.library.purchaseservice.repository;
+
+import com.library.purchaseservice.entity.Order;
+import com.library.purchaseservice.entity.OrderStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface OrderRepository extends JpaRepository<Order, Long> {
+
+    List<Order> findByMemberId(Long memberId);
+    
+    List<Order> findByStatus(OrderStatus status);
+}
