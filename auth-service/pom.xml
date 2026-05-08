@@ -13,10 +13,6 @@
 
     <artifactId>auth-service</artifactId>
 
-    <properties>
-        <jjwt.version>0.11.5</jjwt.version>
-    </properties>
-
     <dependencies>
         <!-- Web -->
         <dependency>
@@ -90,6 +86,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.library</groupId>
+            <artifactId>common</artifactId>
+            <version>1.0.0</version>
         </dependency>
     </dependencies>
 
