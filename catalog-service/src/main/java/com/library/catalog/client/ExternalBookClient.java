@@ -13,26 +13,34 @@ public class ExternalBookClient {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public ExternalBookDTO fetchBookDetailsByIsbn(String isbn) {
-        String url = "https://www.googleapis.com/books/v1/volumes?q=isbn:" + isbn;
+        String url = "https://openlibrary.org/api/books?bibkeys=ISBN:" + isbn + "&jscmd=data&format=json";
         
         try {
             String response = restTemplate.getForObject(url, String.class);
             JsonNode root = objectMapper.readTree(response);
             
-            if (root.has("items") && root.get("items").isArray() && root.get("items").size() > 0) {
-                JsonNode volumeInfo = root.get("items").get(0).get("volumeInfo");
+            String nodeKey = "ISBN:" + isbn;
+            if (root.has(nodeKey)) {
+                JsonNode bookData = root.get(nodeKey);
                 
-                String title = volumeInfo.has("title") ? volumeInfo.get("title").asText() : "";
-                String description = volumeInfo.has("description") ? volumeInfo.get("description").asText() : "";
+                String title = bookData.has("title") ? bookData.get("title").asText() : "";
+                
+                // OpenLibrary data endpoint doesn't always have a good description, we'll try 'notes' or leave blank
+                String description = "";
+                if (bookData.has("notes")) {
+                    description = bookData.get("notes").asText();
+                }
                 
                 String authorName = "";
-                if (volumeInfo.has("authors") && volumeInfo.get("authors").isArray() && volumeInfo.get("authors").size() > 0) {
-                    authorName = volumeInfo.get("authors").get(0).asText();
+                if (bookData.has("authors") && bookData.get("authors").isArray() && bookData.get("authors").size() > 0) {
+                    authorName = bookData.get("authors").get(0).get("name").asText();
                 }
                 
                 String coverUrl = "";
-                if (volumeInfo.has("imageLinks") && volumeInfo.get("imageLinks").has("thumbnail")) {
-                    coverUrl = volumeInfo.get("imageLinks").get("thumbnail").asText();
+                if (bookData.has("cover") && bookData.get("cover").has("large")) {
+                    coverUrl = bookData.get("cover").get("large").asText();
+                } else if (bookData.has("cover") && bookData.get("cover").has("medium")) {
+                    coverUrl = bookData.get("cover").get("medium").asText();
                 }
                 
                 return ExternalBookDTO.builder()
@@ -44,7 +52,7 @@ public class ExternalBookClient {
                         .build();
             }
         } catch (Exception e) {
-            System.err.println("Failed to fetch from Google Books API: " + e.getMessage());
+            System.err.println("Failed to fetch from Open Library API: " + e.getMessage());
         }
         
         return null;
