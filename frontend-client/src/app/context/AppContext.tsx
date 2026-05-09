@@ -85,7 +85,7 @@ interface AppContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
-  register: (name: string, email: string, password: string) => Promise<boolean>;
+  register: (firstName: string, lastName: string, email: string, password: string) => Promise<boolean>;
   borrowBook: (bookId: string) => Promise<void>;
   returnBook: (loanId: string) => Promise<void>;
   renewBook: (loanId: string) => Promise<void>;
@@ -216,7 +216,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       // Purchases: from order history
       try {
-        const purchasesRes = await apiClient.get("/api/orders/my");
+        const purchasesRes = await apiClient.get("/api/orders/my-orders");
         setPurchases((purchasesRes.data ?? []).map((o: any) => ({
           id: String(o.id),
           bookId: String(o.bookId),
@@ -260,9 +260,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLoans([]); setFines([]); setPurchases([]); setNotifications([]);
   };
 
-  const register = async (name: string, email: string, password: string): Promise<boolean> => {
+  const register = async (firstName: string, lastName: string, email: string, password: string): Promise<boolean> => {
     try {
-      const data = await registerRequest(name, email, password);
+      const data = await registerRequest(firstName, lastName, email, password);
       localStorage.setItem("token", data.token);
       setCurrentUser(decodeToken(data.token));
       return true;

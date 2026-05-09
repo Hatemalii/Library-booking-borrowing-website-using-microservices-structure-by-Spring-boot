@@ -35,10 +35,21 @@ public class BookService {
         bookRepository.findByIsbn(dto.getIsbn())
                 .ifPresent(b -> { throw new RuntimeException("ISBN already exists"); });
 
-        Author author = authorRepository.findById(dto.getAuthorId())
-                .orElseThrow(() -> new RuntimeException("Author not found"));
+        Author author = authorRepository.findByNameIgnoreCase(dto.getAuthorName())
+                .orElseGet(() -> {
+                    Author newAuthor = new Author();
+                    newAuthor.setName(dto.getAuthorName());
+                    return authorRepository.save(newAuthor);
+                });
 
-        List<Genre> genres = genreRepository.findAllById(dto.getGenreIds());
+        List<Genre> genres = dto.getGenreNames().stream()
+                .map(name -> genreRepository.findByNameIgnoreCase(name)
+                        .orElseGet(() -> {
+                            Genre newGenre = new Genre();
+                            newGenre.setName(name);
+                            return genreRepository.save(newGenre);
+                        }))
+                .toList();
 
 
         Book book = new Book();
@@ -60,10 +71,21 @@ public class BookService {
 
         Book book = getBookById(id);
 
-        Author author = authorRepository.findById(dto.getAuthorId())
-                .orElseThrow(() -> new RuntimeException("Author not found"));
+        Author author = authorRepository.findByNameIgnoreCase(dto.getAuthorName())
+                .orElseGet(() -> {
+                    Author newAuthor = new Author();
+                    newAuthor.setName(dto.getAuthorName());
+                    return authorRepository.save(newAuthor);
+                });
 
-        List<Genre> genres = genreRepository.findAllById(dto.getGenreIds());
+        List<Genre> genres = dto.getGenreNames().stream()
+                .map(name -> genreRepository.findByNameIgnoreCase(name)
+                        .orElseGet(() -> {
+                            Genre newGenre = new Genre();
+                            newGenre.setName(name);
+                            return genreRepository.save(newGenre);
+                        }))
+                .toList();
 
         book.setTitle(dto.getTitle());
         book.setIsbn(dto.getIsbn());

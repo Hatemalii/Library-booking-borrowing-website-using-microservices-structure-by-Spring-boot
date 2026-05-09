@@ -15,6 +15,6 @@ public class BookRequestDTO {
     private double price;
 
 
-    private Long authorId;
-    private List<Long> genreIds;
+    private String authorName;
+    private List<String> genreNames;
 }
