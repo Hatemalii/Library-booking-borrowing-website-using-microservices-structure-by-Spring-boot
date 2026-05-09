@@ -8,8 +8,7 @@ import {
   Check,
   SlidersHorizontal,
 } from "lucide-react";
-import { useApp } from "../context/AppContext";
-import { Book } from "../data/mockData";
+import { useApp, Book } from "../context/AppContext";
 import { motion, AnimatePresence } from "motion/react";
 
 const ALL_GENRES = [
@@ -181,10 +180,11 @@ export function CatalogPage() {
   const [justBorrowed, setJustBorrowed] = useState<string[]>([]);
   const [justBought, setJustBought] = useState<string[]>([]);
 
+  const uid = currentUser ? String(currentUser.id) : null;
   const activeLoans = loans.filter(
-    (l) => l.userId === currentUser?.id && (l.status === "active" || l.status === "overdue")
+    (l) => l.userId === uid && (l.status === "active" || l.status === "overdue")
   );
-  const myPurchases = purchases.filter((p) => p.userId === currentUser?.id);
+  const myPurchases = purchases.filter((p) => p.userId === uid);
 
   const toggleGenre = (g: string) => {
     setSelectedGenres((prev) =>
@@ -203,14 +203,14 @@ export function CatalogPage() {
     });
   }, [books, search, authorSearch, selectedGenres]);
 
-  const handleBorrow = (bookId: string) => {
-    borrowBook(bookId);
+  const handleBorrow = async (bookId: string) => {
+    await borrowBook(bookId);
     setJustBorrowed((prev) => [...prev, bookId]);
     setTimeout(() => setJustBorrowed((prev) => prev.filter((id) => id !== bookId)), 2500);
   };
 
-  const handleBuy = (bookId: string) => {
-    buyBook(bookId);
+  const handleBuy = async (bookId: string) => {
+    await buyBook(bookId);
     setJustBought((prev) => [...prev, bookId]);
     setTimeout(() => setJustBought((prev) => prev.filter((id) => id !== bookId)), 2500);
   };

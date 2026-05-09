@@ -17,15 +17,15 @@ import { useApp } from "../context/AppContext";
 import { motion, AnimatePresence } from "motion/react";
 
 const roleColors: Record<string, string> = {
-  member: "bg-[#6aa193]/20 text-[#4d7d70] border border-[#6aa193]/30",
-  librarian: "bg-[#eec67d]/30 text-[#8b6520] border border-[#eec67d]/50",
-  admin: "bg-[#4a2c17]/15 text-[#4a2c17] border border-[#4a2c17]/20",
+  MEMBER: "bg-[#6aa193]/20 text-[#4d7d70] border border-[#6aa193]/30",
+  LIBRARIAN: "bg-[#eec67d]/30 text-[#8b6520] border border-[#eec67d]/50",
+  ADMIN: "bg-[#4a2c17]/15 text-[#4a2c17] border border-[#4a2c17]/20",
 };
 
 const roleLabels: Record<string, string> = {
-  member: "Member",
-  librarian: "Librarian",
-  admin: "Administrator",
+  MEMBER: "Member",
+  LIBRARIAN: "Librarian",
+  ADMIN: "Administrator",
 };
 
 interface LayoutProps {
@@ -33,22 +33,20 @@ interface LayoutProps {
 }
 
 export function Layout({ children }: LayoutProps) {
-  const { currentUser, logout, fines } = useApp();
+  const { currentUser, logout, notifications, unreadCount, markNotificationRead, markAllNotificationsRead } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
-  const unpaidFines = fines.filter(
-    (f) => f.userId === currentUser?.id && f.status === "unpaid"
-  );
+  const uid = currentUser ? String(currentUser.id) : null;
 
   const navLinks = [
     { href: "/dashboard", label: "My Shelf", icon: LayoutDashboard },
     { href: "/catalog", label: "The Library", icon: Library },
     { href: "/fines", label: "Fines & History", icon: Receipt },
-    ...(currentUser?.role === "librarian" || currentUser?.role === "admin"
+    ...(currentUser?.role === "LIBRARIAN" || currentUser?.role === "ADMIN"
       ? [{ href: "/admin", label: "Control Room", icon: ShieldCheck }]
       : []),
   ];
@@ -124,12 +122,12 @@ export function Layout({ children }: LayoutProps) {
                   style={{ background: notifOpen ? "rgba(254,190,72,0.15)" : "transparent" }}
                 >
                   <Bell className="w-5 h-5 text-[#fdf0d8]/80" />
-                  {unpaidFines.length > 0 && (
+                  {unreadCount > 0 && (
                     <span
                       className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
                       style={{ background: "#c0392b" }}
                     >
-                      {unpaidFines.length}
+                      {unreadCount > 9 ? "9+" : unreadCount}
                     </span>
                   )}
                 </button>
@@ -144,20 +142,41 @@ export function Layout({ children }: LayoutProps) {
                       className="absolute right-0 top-12 w-72 rounded-xl shadow-2xl border overflow-hidden"
                       style={{ background: "#fdf5e6", borderColor: "rgba(110,80,40,0.2)" }}
                     >
-                      <div className="p-3 border-b" style={{ borderColor: "rgba(110,80,40,0.12)", background: "#f0e8d4" }}>
+                      <div className="p-3 border-b flex items-center justify-between" style={{ borderColor: "rgba(110,80,40,0.12)", background: "#f0e8d4" }}>
                         <p className="text-sm" style={{ fontFamily: "var(--font-serif)", color: "#4a2c17" }}>
                           Notifications
                         </p>
+                        {unreadCount > 0 && (
+                          <button
+                            onClick={() => markAllNotificationsRead()}
+                            className="text-[10px] text-[#6aa193] hover:text-[#4d7d70] transition-colors"
+                          >
+                            Mark all read
+                          </button>
+                        )}
                       </div>
-                      {unpaidFines.length === 0 ? (
+                      {notifications.length === 0 ? (
                         <div className="p-4 text-center text-sm text-[#7a6a50]">No new notifications</div>
                       ) : (
-                        unpaidFines.map((f) => (
-                          <div key={f.id} className="p-3 border-b hover:bg-[#f5ead4] transition-colors cursor-pointer" style={{ borderColor: "rgba(110,80,40,0.08)" }}>
-                            <p className="text-sm text-[#0e0d0b]">{f.reason}</p>
-                            <p className="text-xs text-[#c0392b] mt-0.5">Fine: ${f.amount.toFixed(2)} — Unpaid</p>
-                          </div>
-                        ))
+                        <div className="max-h-64 overflow-y-auto">
+                          {notifications.slice(0, 10).map((n) => (
+                            <div
+                              key={n.id}
+                              onClick={() => markNotificationRead(n.id)}
+                              className="p-3 border-b transition-colors cursor-pointer"
+                              style={{
+                                borderColor: "rgba(110,80,40,0.08)",
+                                background: n.read ? "transparent" : "rgba(106,161,147,0.06)",
+                              }}
+                            >
+                              <p className="text-xs font-medium text-[#0e0d0b]">{n.title}</p>
+                              <p className="text-xs text-[#7a6a50] mt-0.5 line-clamp-2">{n.message}</p>
+                              {!n.read && (
+                                <span className="inline-block mt-1 w-1.5 h-1.5 rounded-full bg-[#6aa193]" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </motion.div>
                   )}

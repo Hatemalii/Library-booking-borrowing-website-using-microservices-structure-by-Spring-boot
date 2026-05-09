@@ -287,42 +287,7 @@ export function AuthPage() {
             </button>
           </form>
 
-          {/* Demo Accounts */}
-          <div
-            className="mx-6 mb-6 rounded-xl p-4 border"
-            style={{ background: "#f5ead4", borderColor: "rgba(110,80,40,0.15)" }}
-          >
-            <p className="text-xs text-[#7a6a50] mb-3 uppercase tracking-widest">
-              Demo Accounts (any password)
-            </p>
-            <div className="space-y-2">
-              {demoAccounts.map(({ label, email: dEmail, role }) => (
-                <button
-                  key={dEmail}
-                  type="button"
-                  onClick={() => { setMode("login"); setEmail(dEmail); setPassword("demo"); }}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg border transition-all hover:shadow-sm"
-                  style={{
-                    background: "#fdf5e6",
-                    borderColor: "rgba(110,80,40,0.12)",
-                  }}
-                >
-                  <span className="text-xs text-[#0e0d0b]">{dEmail}</span>
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full ${
-                      role === "member"
-                        ? "bg-[#6aa193]/20 text-[#4d7d70]"
-                        : role === "librarian"
-                        ? "bg-[#eec67d]/30 text-[#8b6520]"
-                        : "bg-[#4a2c17]/15 text-[#4a2c17]"
-                    }`}
-                  >
-                    {label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+
         </div>
       </motion.div>
     </div>
