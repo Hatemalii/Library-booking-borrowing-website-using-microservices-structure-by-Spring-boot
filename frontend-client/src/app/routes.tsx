@@ -17,7 +17,12 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { currentUser } = useApp();
-  if (currentUser) return <Navigate to="/dashboard" replace />;
+  if (currentUser) {
+    if (currentUser.role === "ADMIN") {
+      return <Navigate to="/admin" replace />;
+    }
+    return <Navigate to="/dashboard" replace />;
+  }
   return <>{children}</>;
 }
 

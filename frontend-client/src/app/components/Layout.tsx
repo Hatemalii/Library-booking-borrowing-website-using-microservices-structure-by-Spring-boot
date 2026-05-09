@@ -43,17 +43,19 @@ export function Layout({ children }: LayoutProps) {
   const uid = currentUser ? String(currentUser.id) : null;
 
   const navLinks = [
-    { href: "/dashboard", label: "My Shelf", icon: LayoutDashboard },
-    { href: "/catalog", label: "The Library", icon: Library },
-    { href: "/fines", label: "Fines & History", icon: Receipt },
+    ...(currentUser?.role !== "ADMIN" ? [
+      { href: "/dashboard", label: "My Shelf", icon: LayoutDashboard },
+      { href: "/catalog", label: "Main Library", icon: Library },
+      { href: "/fines", label: "Fines & History", icon: Receipt },
+    ] : []),
     ...(currentUser?.role === "LIBRARIAN" || currentUser?.role === "ADMIN"
       ? [
-          { href: "/admin", label: "Control Room", icon: ShieldCheck },
-          { href: "/admin/catalog", label: "Catalog Mgmt", icon: BookOpen },
+          { href: "/admin", label: "Loan Management", icon: ShieldCheck },
+          { href: "/admin/catalog", label: "Catalog Management", icon: BookOpen },
         ]
       : []),
     ...(currentUser?.role === "ADMIN"
-      ? [{ href: "/admin/users", label: "User Mgmt", icon: User }]
+      ? [{ href: "/admin/users", label: "User Management", icon: User }]
       : []),
   ];
 
