@@ -1,13 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   AlertTriangle,
-  BookPlus,
-  Search,
-  Loader2,
-  Save,
   X,
   ShieldCheck,
-  Users,
   BookOpen,
   Receipt,
   Check,
@@ -16,8 +11,19 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { useApp, Book } from "../context/AppContext";
+import { useApp } from "../context/AppContext";
+import { apiClient } from "../../api/client";
 import { motion, AnimatePresence } from "motion/react";
+
+interface PatronUser {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  active: boolean;
+  get name(): string;
+}
 
 function formatDate(d: string) {
   return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -32,26 +38,22 @@ function getDaysOverdue(dueDate: string): number {
 
 
 export function AdminPage() {
-  const { currentUser, books, loans, fines, lookupIsbn, issueManualFine, addBook } = useApp();
+  const { currentUser, books, loans, fines, issueManualFine } = useApp();
 
-  // Add Book State
-  const [isbnQuery, setIsbnQuery] = useState("");
-  const [isbnLoading, setIsbnLoading] = useState(false);
-  const [isbnError, setIsbnError] = useState("");
-  const [bookForm, setBookForm] = useState<Partial<Book>>({
-    title: "",
-    author: "",
-    description: "",
-    coverUrl: "",
-    borrowStock: 3,
-    purchaseStock: 5,
-    purchasePrice: 14.99,
-    isbn: "",
-    genre: [],
-  });
-  const [genreInput, setGenreInput] = useState("");
-  const [savedBook, setSavedBook] = useState(false);
-  const [savingBook, setSavingBook] = useState(false);
+  // Users list for showing patron names
+  const [users, setUsers] = useState<Array<{ id: string; name: string; email: string }>>([]);
+  useEffect(() => {
+    if (currentUser?.role === "ADMIN" || currentUser?.role === "LIBRARIAN") {
+      apiClient.get("/auth/users").then((res) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        setUsers((res.data ?? []).map((u: any) => ({
+          id: String(u.id),
+          name: `${u.firstName} ${u.lastName}`,
+          email: u.email,
+        })));
+      }).catch(() => {});
+    }
+  }, [currentUser]);
 
   // Fine Modal State
   const [fineModal, setFineModal] = useState<{ userId: string; userName: string; loanId?: string } | null>(null);
@@ -82,44 +84,6 @@ export function AdminPage() {
     .filter((f) => f.status === "unpaid")
     .reduce((acc, f) => acc + f.amount, 0);
 
-  const handleISBNLookup = async () => {
-    if (!isbnQuery.trim()) return;
-    setIsbnLoading(true);
-    setIsbnError("");
-    const result = await lookupIsbn(isbnQuery);
-    if (result) {
-      setBookForm((prev) => ({ ...prev, ...result, isbn: isbnQuery }));
-      if (result.genre) setGenreInput(result.genre.join(", "));
-    } else {
-      setIsbnError("No book found for this ISBN. Enter details manually.");
-    }
-    setIsbnLoading(false);
-  };
-
-  const handleSaveBook = async () => {
-    if (!bookForm.title || !bookForm.author) return;
-    setSavingBook(true);
-    await addBook({
-      isbn: bookForm.isbn || "",
-      title: bookForm.title || "",
-      author: bookForm.author || "",
-      genre: genreInput.split(",").map((g) => g.trim()).filter(Boolean),
-      description: bookForm.description || "",
-      coverUrl: bookForm.coverUrl || "https://images.unsplash.com/photo-1519304520401-239e2a56a1aa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400&q=80",
-      borrowStock: bookForm.borrowStock ?? 3,
-      purchaseStock: bookForm.purchaseStock ?? 5,
-      purchasePrice: bookForm.purchasePrice ?? 14.99,
-    });
-    setSavedBook(true);
-    setSavingBook(false);
-    setTimeout(() => {
-      setSavedBook(false);
-      setBookForm({ title: "", author: "", description: "", coverUrl: "", borrowStock: 3, purchaseStock: 5, purchasePrice: 14.99, isbn: "", genre: [] });
-      setGenreInput("");
-      setIsbnQuery("");
-    }, 2000);
-  };
-
   const handleIssueFine = async () => {
     if (!fineModal || !fineReason || !fineAmount) return;
     await issueManualFine(fineModal.userId, fineReason, parseFloat(fineAmount));
@@ -130,10 +94,6 @@ export function AdminPage() {
       setFineAmount("5.00");
       setFineIssued(false);
     }, 1500);
-  };
-
-  const updateField = (key: keyof Book, value: string | number) => {
-    setBookForm((prev) => ({ ...prev, [key]: value }));
   };
 
   return (
@@ -181,9 +141,8 @@ export function AdminPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-5 gap-8">
-        {/* Left Column: Overdue Loans Table */}
-        <div className="lg:col-span-3 space-y-6">
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="space-y-6">
           <section>
             <div className="flex items-center gap-3 mb-5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(192,57,43,0.12)" }}>
@@ -376,189 +335,8 @@ export function AdminPage() {
             </div>
           </section>
         </div>
-
-        {/* Right Column: Add New Book */}
-        <div className="lg:col-span-2">
-          <div
-            className="rounded-2xl border overflow-hidden sticky top-20"
-            style={{ borderColor: "rgba(110,80,40,0.15)", background: "#fdf5e6", boxShadow: "0 4px 24px rgba(74,44,23,0.08)" }}
-          >
-            {/* Card Header */}
-            <div
-              className="p-5 border-b"
-              style={{ background: "linear-gradient(180deg, #f0e8d4, #fdf5e6)", borderColor: "rgba(110,80,40,0.12)" }}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(106,161,147,0.15)" }}>
-                  <BookPlus className="w-4 h-4 text-[#6aa193]" />
-                </div>
-                <div>
-                  <h2 style={{ fontFamily: "var(--font-serif)", color: "#4a2c17", fontSize: "18px" }}>Add New Volume</h2>
-                  <p className="text-xs text-[#7a6a50]">Expand the collection</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-5 space-y-4">
-              {/* ISBN Auto-fill */}
-              <div>
-                <p className="text-xs text-[#7a6a50] uppercase tracking-[0.1em] mb-2 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full inline-block" style={{ background: "#febe48" }} />
-                  Auto-fill by ISBN
-                </p>
-                <div
-                  className="flex gap-2 p-1 rounded-xl border"
-                  style={{ borderColor: "rgba(254,190,72,0.3)", background: "rgba(254,190,72,0.06)" }}
-                >
-                  <input
-                    value={isbnQuery}
-                    onChange={(e) => setIsbnQuery(e.target.value)}
-                    placeholder="978-0-06-112008-4"
-                    className="flex-1 bg-transparent outline-none text-sm px-2 text-[#0e0d0b] placeholder-[#a89070]"
-                    onKeyDown={(e) => e.key === "Enter" && handleISBNLookup()}
-                    style={{ fontFamily: "var(--font-sans)" }}
-                  />
-                  <button
-                    onClick={handleISBNLookup}
-                    disabled={isbnLoading}
-                    className="px-3 py-2 rounded-lg text-xs flex items-center gap-1.5 transition-all"
-                    style={{ background: "#febe48", color: "#0e0d0b" }}
-                  >
-                    {isbnLoading ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Search className="w-3 h-3" />
-                    )}
-                    Lookup
-                  </button>
-                </div>
-                {isbnError && (
-                  <p className="text-[11px] text-[#c0392b] mt-1.5">{isbnError}</p>
-                )}
-              </div>
-
-              {/* Cover Preview */}
-              {bookForm.coverUrl && (
-                <div className="flex gap-3 items-start p-3 rounded-xl border" style={{ borderColor: "rgba(110,80,40,0.12)", background: "#f5ead4" }}>
-                  <img
-                    src={bookForm.coverUrl}
-                    alt="Cover"
-                    className="w-14 h-20 rounded-lg object-cover shadow-sm flex-shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#0e0d0b] truncate" style={{ fontFamily: "var(--font-serif)" }}>{bookForm.title}</p>
-                    <p className="text-[11px] text-[#7a6a50]">{bookForm.author}</p>
-                    {bookForm.genre && bookForm.genre.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1.5">
-                        {bookForm.genre.slice(0, 2).map((g) => (
-                          <span key={g} className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "rgba(106,161,147,0.15)", color: "#4d7d70" }}>
-                            {g}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Form Fields */}
-              {[
-                { key: "title", label: "Title", placeholder: "Book title" },
-                { key: "author", label: "Author", placeholder: "Author name" },
-                { key: "coverUrl", label: "Cover URL", placeholder: "https://..." },
-              ].map(({ key, label, placeholder }) => (
-                <div key={key}>
-                  <label className="block text-xs text-[#7a6a50] mb-1.5 uppercase tracking-[0.08em]">{label}</label>
-                  <input
-                    value={(bookForm[key as keyof typeof bookForm] as string) ?? ""}
-                    onChange={(e) => updateField(key as keyof Book, e.target.value)}
-                    placeholder={placeholder}
-                    className="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-all"
-                    style={{
-                      borderColor: "rgba(110,80,40,0.18)",
-                      background: "#fdf5e6",
-                      color: "#0e0d0b",
-                      fontFamily: "var(--font-sans)",
-                    }}
-                  />
-                </div>
-              ))}
-
-              {/* Description */}
-              <div>
-                <label className="block text-xs text-[#7a6a50] mb-1.5 uppercase tracking-[0.08em]">Description</label>
-                <textarea
-                  value={bookForm.description ?? ""}
-                  onChange={(e) => updateField("description", e.target.value)}
-                  rows={3}
-                  placeholder="Brief synopsis..."
-                  className="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-all resize-none"
-                  style={{
-                    borderColor: "rgba(110,80,40,0.18)",
-                    background: "#fdf5e6",
-                    color: "#0e0d0b",
-                    fontFamily: "var(--font-sans)",
-                  }}
-                />
-              </div>
-
-              {/* Genres */}
-              <div>
-                <label className="block text-xs text-[#7a6a50] mb-1.5 uppercase tracking-[0.08em]">Genres (comma-separated)</label>
-                <input
-                  value={genreInput}
-                  onChange={(e) => setGenreInput(e.target.value)}
-                  placeholder="Fantasy, Adventure"
-                  className="w-full px-3 py-2.5 rounded-lg border text-sm outline-none"
-                  style={{ borderColor: "rgba(110,80,40,0.18)", background: "#fdf5e6", color: "#0e0d0b", fontFamily: "var(--font-sans)" }}
-                />
-              </div>
-
-              {/* Stock & Price */}
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { key: "borrowStock", label: "Borrow Stock" },
-                  { key: "purchaseStock", label: "Purchase Stock" },
-                  { key: "purchasePrice", label: "Price ($)" },
-                ].map(({ key, label }) => (
-                  <div key={key}>
-                    <label className="block text-[10px] text-[#7a6a50] mb-1.5 uppercase tracking-[0.08em]">{label}</label>
-                    <input
-                      type="number"
-                      value={(bookForm[key as keyof typeof bookForm] as number) ?? ""}
-                      onChange={(e) => updateField(key as keyof Book, parseFloat(e.target.value))}
-                      className="w-full px-3 py-2.5 rounded-lg border text-sm outline-none text-center"
-                      style={{ borderColor: "rgba(110,80,40,0.18)", background: "#fdf5e6", color: "#0e0d0b" }}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* Save Button */}
-              <button
-                onClick={handleSaveBook}
-                disabled={!bookForm.title || !bookForm.author || savingBook || savedBook}
-                className="w-full py-3 rounded-xl flex items-center justify-center gap-2 text-sm transition-all disabled:opacity-50"
-                style={{
-                  background: savedBook
-                    ? "linear-gradient(135deg, #6aa193, #4d7d70)"
-                    : "linear-gradient(135deg, #4a2c17, #6b3d20)",
-                  color: "#fdf5e6",
-                  boxShadow: "0 4px 12px rgba(74,44,23,0.25)",
-                }}
-              >
-                {savingBook ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : savedBook ? (
-                  <><Check className="w-4 h-4" /> Book Added to Catalog!</>
-                ) : (
-                  <><Save className="w-4 h-4" /> Save to Library</>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
+
 
       {/* Fine Modal */}
       <AnimatePresence>

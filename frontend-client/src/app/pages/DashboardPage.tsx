@@ -323,18 +323,26 @@ export function DashboardPage() {
                                 <><RotateCcw className="w-3 h-3" /> Return</>
                               )}
                             </button>
-                            <button
-                              onClick={() => renewBook(loan.id)}
-                              disabled={loan.renewCount >= 2}
-                              className="flex-1 py-1.5 rounded-lg text-xs transition-all flex items-center justify-center gap-1 disabled:opacity-40"
-                              style={{
-                                background: "linear-gradient(135deg, #6aa193, #4d7d70)",
-                                color: "white",
-                              }}
-                            >
-                              <RefreshCw className="w-3 h-3" />
-                              Renew {loan.renewCount > 0 ? `(${loan.renewCount}/2)` : ""}
-                            </button>
+                            {loan.renewCount >= 1 ? (
+                              <div
+                                className="flex-1 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1"
+                                style={{ background: "rgba(110,80,40,0.08)", color: "#7a6a50" }}
+                                title="Loans may only be renewed once"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                Already Renewed
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => renewBook(loan.id)}
+                                className="flex-1 py-1.5 rounded-lg text-xs transition-all flex items-center justify-center gap-1"
+                                style={{ background: "linear-gradient(135deg, #6aa193, #4d7d70)", color: "white" }}
+                                title="1 renewal allowed per loan"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                Renew (1 left)
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>

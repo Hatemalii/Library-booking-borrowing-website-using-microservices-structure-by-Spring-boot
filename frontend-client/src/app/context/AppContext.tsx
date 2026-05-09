@@ -83,7 +83,7 @@ interface AppContextType {
   notifications: Notification[];
   unreadCount: number;
   loading: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   register: (firstName: string, lastName: string, email: string, password: string) => Promise<boolean>;
   borrowBook: (bookId: string) => Promise<void>;
@@ -243,15 +243,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // ─── Auth ────────────────────────────────────────────────────────────────
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
     try {
       const data = await loginRequest(email, password);
       localStorage.setItem("token", data.token);
       const user = decodeToken(data.token);
       setCurrentUser(user);
-      return true;
-    } catch {
-      return false;
+      return { ok: true };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      const msg: string = err?.response?.data?.message ?? err?.message ?? "";
+      return { ok: false, error: msg };
     }
   };
 

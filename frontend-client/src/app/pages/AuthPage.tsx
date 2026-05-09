@@ -108,11 +108,16 @@ export function AuthPage() {
     setLoading(true);
 
     if (mode === "login") {
-      const ok = await login(email, password);
-      if (ok) {
+      const result = await login(email, password);
+      if (result.ok) {
         navigate("/dashboard");
       } else {
-        setLoginError("Invalid email or password. Please try again.");
+        const blocked = result.error?.toLowerCase().includes("deactivated") || result.error?.toLowerCase().includes("block");
+        setLoginError(
+          blocked
+            ? "Your account has been suspended. Please contact library staff."
+            : "Invalid email or password. Please try again."
+        );
       }
     } else {
       const ok = await register(firstName, lastName, email, password);
