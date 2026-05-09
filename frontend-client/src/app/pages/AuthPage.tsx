@@ -76,7 +76,8 @@ function FloatingInput({ id, label, type = "text", value, onChange, error }: Flo
 
 export function AuthPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -93,7 +94,8 @@ export function AuthPage() {
     setLoginError("");
 
     const newErrors: Record<string, string> = {};
-    if (mode === "register" && !name.trim()) newErrors.name = "Name is required";
+    if (mode === "register" && !firstName.trim()) newErrors.firstName = "First name is required";
+    if (mode === "register" && !lastName.trim()) newErrors.lastName = "Last name is required";
     if (!email.trim()) newErrors.email = "Email is required";
     if (password.length < 4) newErrors.password = "Password must be at least 4 characters";
     if (mode === "register" && password !== confirm) newErrors.confirm = "Passwords do not match";
@@ -113,7 +115,7 @@ export function AuthPage() {
         setLoginError("Invalid email or password. Please try again.");
       }
     } else {
-      const ok = await register(name, email, password);
+      const ok = await register(firstName, lastName, email, password);
       if (ok) {
         navigate("/dashboard");
       } else {
@@ -208,14 +210,26 @@ export function AuthPage() {
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.2 }}
+                  className="flex gap-3"
                 >
-                  <FloatingInput
-                    id="name"
-                    label="Full Name"
-                    value={name}
-                    onChange={setName}
-                    error={errors.name}
-                  />
+                  <div className="flex-1">
+                    <FloatingInput
+                      id="firstName"
+                      label="First Name"
+                      value={firstName}
+                      onChange={setFirstName}
+                      error={errors.firstName}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <FloatingInput
+                      id="lastName"
+                      label="Last Name"
+                      value={lastName}
+                      onChange={setLastName}
+                      error={errors.lastName}
+                    />
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>

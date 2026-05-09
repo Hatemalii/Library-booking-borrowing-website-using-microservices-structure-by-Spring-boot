@@ -38,7 +38,8 @@ public class AuthService {
         String token = jwtUtil.generateToken(
                 saved.getEmail(),
                 saved.getRole().name(),
-                saved.getId()
+                saved.getId(),
+                saved.getFirstName() + " " + saved.getLastName()
         );
 
         return new AuthResponse(token, saved.getEmail(), saved.getRole().name());
@@ -59,7 +60,8 @@ public class AuthService {
         String token = jwtUtil.generateToken(
                 user.getEmail(),
                 user.getRole().name(),
-                user.getId()
+                user.getId(),
+                user.getFirstName() + " " + user.getLastName()
         );
 
         return new AuthResponse(token, user.getEmail(), user.getRole().name());

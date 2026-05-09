@@ -11,6 +11,7 @@ export interface DecodedToken {
   sub: string;        // email
   role: string;
   userId: number;
+  name?: string;
   exp: number;
 }
 
@@ -26,7 +27,7 @@ export function decodeToken(token: string): CurrentUser {
   return {
     id: decoded.userId,
     email: decoded.sub,
-    name: decoded.sub.split("@")[0], // best-effort name from email
+    name: decoded.name || decoded.sub.split("@")[0],
     role: decoded.role as CurrentUser["role"],
   };
 }
@@ -37,10 +38,16 @@ export async function loginRequest(email: string, password: string): Promise<Aut
 }
 
 export async function registerRequest(
-  name: string,
+  firstName: string,
+  lastName: string,
   email: string,
   password: string
 ): Promise<AuthResponse> {
-  const res = await apiClient.post<AuthResponse>("/auth/register", { name, email, password });
+  const res = await apiClient.post<AuthResponse>("/auth/register", { 
+    firstName, 
+    lastName, 
+    email, 
+    password 
+  });
   return res.data;
 }
