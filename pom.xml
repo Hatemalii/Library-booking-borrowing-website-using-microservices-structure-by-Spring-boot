@@ -27,7 +27,6 @@
         <module>purchase-service</module>
         <module>fines-service</module>
         <module>notification-service</module>
-        <module>reservation-service</module>
     </modules>
 
     <properties>
