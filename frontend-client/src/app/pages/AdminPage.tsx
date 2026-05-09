@@ -16,8 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { useApp } from "../context/AppContext";
-import { Book } from "../data/mockData";
+import { useApp, Book } from "../context/AppContext";
 import { motion, AnimatePresence } from "motion/react";
 
 function formatDate(d: string) {
@@ -31,31 +30,9 @@ function getDaysOverdue(dueDate: string): number {
   return Math.max(0, Math.ceil((today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24)));
 }
 
-// Mock ISBN lookup
-async function lookupISBN(isbn: string): Promise<Partial<Book> | null> {
-  await new Promise((r) => setTimeout(r, 1200));
-  const mockData: Record<string, Partial<Book>> = {
-    "9780061120084": {
-      title: "To Kill a Mockingbird",
-      author: "Harper Lee",
-      genre: ["Literary Fiction", "Historical Fiction"],
-      description: "The unforgettable novel of a childhood in a sleepy Southern town and the crisis of conscience that rocked it.",
-      coverUrl: "https://images.unsplash.com/photo-1519304520401-239e2a56a1aa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400&q=80",
-    },
-    "9780141028309": {
-      title: "1984",
-      author: "George Orwell",
-      genre: ["Sci-Fi", "Dystopian"],
-      description: "A chilling prophecy about the future that has become our present — surveillance, doublethink, and the annihilation of truth.",
-      coverUrl: "https://images.unsplash.com/photo-1679329614246-f099ba78c6aa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400&q=80",
-    },
-  };
-  const cleaned = isbn.replace(/[-\s]/g, "");
-  return mockData[cleaned] || null;
-}
 
 export function AdminPage() {
-  const { currentUser, books, loans, users, fines, issueManualFine, addBook } = useApp();
+  const { currentUser, books, loans, fines, lookupIsbn, issueManualFine, addBook } = useApp();
 
   // Add Book State
   const [isbnQuery, setIsbnQuery] = useState("");
@@ -85,7 +62,7 @@ export function AdminPage() {
   // Expanded rows
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
-  if (!currentUser || (currentUser.role !== "librarian" && currentUser.role !== "admin")) {
+  if (!currentUser || (currentUser.role !== "LIBRARIAN" && currentUser.role !== "ADMIN")) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "#fdf5e6" }}>
         <div className="text-center">
@@ -109,12 +86,12 @@ export function AdminPage() {
     if (!isbnQuery.trim()) return;
     setIsbnLoading(true);
     setIsbnError("");
-    const result = await lookupISBN(isbnQuery);
+    const result = await lookupIsbn(isbnQuery);
     if (result) {
       setBookForm((prev) => ({ ...prev, ...result, isbn: isbnQuery }));
       if (result.genre) setGenreInput(result.genre.join(", "));
     } else {
-      setIsbnError("No book found for this ISBN. Try: 9780061120084 or 9780141028309");
+      setIsbnError("No book found for this ISBN. Enter details manually.");
     }
     setIsbnLoading(false);
   };
@@ -122,8 +99,7 @@ export function AdminPage() {
   const handleSaveBook = async () => {
     if (!bookForm.title || !bookForm.author) return;
     setSavingBook(true);
-    await new Promise((r) => setTimeout(r, 700));
-    addBook({
+    await addBook({
       isbn: bookForm.isbn || "",
       title: bookForm.title || "",
       author: bookForm.author || "",
@@ -144,9 +120,9 @@ export function AdminPage() {
     }, 2000);
   };
 
-  const handleIssueFine = () => {
+  const handleIssueFine = async () => {
     if (!fineModal || !fineReason || !fineAmount) return;
-    issueManualFine(fineModal.userId, fineReason, parseFloat(fineAmount));
+    await issueManualFine(fineModal.userId, fineReason, parseFloat(fineAmount));
     setFineIssued(true);
     setTimeout(() => {
       setFineModal(null);
@@ -188,7 +164,6 @@ export function AdminPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
               { icon: AlertTriangle, value: overdueLoans.length, label: "Overdue Loans", color: "#c0392b" },
-              { icon: Users, value: users.length, label: "Members", color: "#eec67d" },
               { icon: BookOpen, value: books.length, label: "Total Volumes", color: "#6aa193" },
               { icon: Receipt, value: `$${totalPending.toFixed(2)}`, label: "Pending Fines", color: "#febe48" },
             ].map((s) => (

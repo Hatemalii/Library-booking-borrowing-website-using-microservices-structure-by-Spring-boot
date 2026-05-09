@@ -38,18 +38,19 @@ export function DashboardPage() {
 
   if (!currentUser) return null;
 
+  const uid = String(currentUser.id);
   const activeLoans = loans.filter(
-    (l) => l.userId === currentUser.id && (l.status === "active" || l.status === "overdue")
+    (l) => l.userId === uid && (l.status === "active" || l.status === "overdue")
   );
-  const unpaidFines = fines.filter((f) => f.userId === currentUser.id && f.status === "unpaid");
+  const unpaidFines = fines.filter((f) => f.userId === uid && f.status === "unpaid");
   const totalFineAmount = unpaidFines.reduce((acc, f) => acc + f.amount, 0);
-  const myPurchases = purchases.filter((p) => p.userId === currentUser.id);
+  const myPurchases = purchases.filter((p) => p.userId === uid);
 
   const itemsPerView = 2;
   const maxIndex = Math.max(0, activeLoans.length - itemsPerView);
 
-  const handleReturn = (loanId: string) => {
-    returnBook(loanId);
+  const handleReturn = async (loanId: string) => {
+    await returnBook(loanId);
     setReturnedConfirm(loanId);
     setTimeout(() => setReturnedConfirm(null), 2000);
   };
@@ -85,7 +86,7 @@ export function DashboardPage() {
               Welcome back, {currentUser.name.split(" ")[0]}.
             </h1>
             <p className="text-[#fdf5e6]/50 text-sm">
-              Member since {formatDate(currentUser.memberSince)}
+              Welcome to Arcadia Library
             </p>
           </motion.div>
 
@@ -440,13 +441,13 @@ export function DashboardPage() {
             className="rounded-xl border overflow-hidden"
             style={{ borderColor: "rgba(110,80,40,0.12)" }}
           >
-            {fines.filter((f) => f.userId === currentUser.id).length === 0 ? (
+            {fines.filter((f) => f.userId === uid).length === 0 ? (
               <div className="p-8 text-center" style={{ background: "#f5ead4" }}>
                 <p className="text-[#7a6a50] text-sm">No fines on record. Keep up the good work!</p>
               </div>
             ) : (
               fines
-                .filter((f) => f.userId === currentUser.id)
+                .filter((f) => f.userId === uid)
                 .slice(0, 3)
                 .map((fine, i) => (
                   <div

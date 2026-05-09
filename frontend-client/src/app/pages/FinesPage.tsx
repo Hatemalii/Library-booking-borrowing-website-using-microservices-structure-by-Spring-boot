@@ -28,12 +28,13 @@ export function FinesPage() {
 
   if (!currentUser) return null;
 
-  const myFines = fines.filter((f) => f.userId === currentUser.id);
+  const uid = String(currentUser.id);
+  const myFines = fines.filter((f) => f.userId === uid);
   const unpaidFines = myFines.filter((f) => f.status === "unpaid");
   const paidFines = myFines.filter((f) => f.status === "paid");
   const totalUnpaid = unpaidFines.reduce((acc, f) => acc + f.amount, 0);
 
-  const myLoans = loans.filter((l) => l.userId === currentUser.id);
+  const myLoans = loans.filter((l) => l.userId === uid);
 
   const filteredFines = myFines.filter((f) => {
     if (activeTab === "unpaid") return f.status === "unpaid";
@@ -43,8 +44,7 @@ export function FinesPage() {
 
   const handlePay = async (fineId: string) => {
     setPayingId(fineId);
-    await new Promise((r) => setTimeout(r, 900));
-    payFine(fineId);
+    await payFine(fineId);
     setPaidIds((prev) => [...prev, fineId]);
     setPayingId(null);
   };

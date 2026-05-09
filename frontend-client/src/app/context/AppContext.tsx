@@ -1,200 +1,372 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  ReactNode,
+} from "react";
+import { apiClient } from "../../api/client";
 import {
-  User,
-  Book,
-  Loan,
-  Fine,
-  Purchase,
-  USERS,
-  BOOKS,
-  LOANS,
-  FINES,
-  PURCHASES,
-} from "../data/mockData";
+  loginRequest,
+  registerRequest,
+  decodeToken,
+  CurrentUser,
+} from "../../api/auth";
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+export type UserRole = "MEMBER" | "LIBRARIAN" | "ADMIN";
+
+export interface Book {
+  id: string;
+  isbn: string;
+  title: string;
+  author: string;
+  genre: string[];
+  description: string;
+  coverUrl: string;
+  borrowStock: number;
+  purchaseStock: number;
+  purchasePrice: number;
+  totalBorrowCount: number;
+}
+
+export interface Loan {
+  id: string;
+  bookId: string;
+  userId: string;
+  borrowedDate: string;
+  dueDate: string;
+  returnedDate?: string;
+  status: "active" | "overdue" | "returned";
+  renewCount: number;
+}
+
+export interface Fine {
+  id: string;
+  userId: string;
+  loanId?: string;
+  reason: string;
+  amount: number;
+  issuedDate: string;
+  paidDate?: string;
+  status: "paid" | "unpaid";
+}
+
+export interface Purchase {
+  id: string;
+  bookId: string;
+  userId: string;
+  purchaseDate: string;
+  amount: number;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
+// ─── Context Shape ───────────────────────────────────────────────────────────
 
 interface AppContextType {
-  currentUser: User | null;
-  users: User[];
+  currentUser: CurrentUser | null;
   books: Book[];
   loans: Loan[];
   fines: Fine[];
   purchases: Purchase[];
-  login: (email: string, password: string) => boolean;
+  notifications: Notification[];
+  unreadCount: number;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
-  register: (name: string, email: string, password: string) => boolean;
-  borrowBook: (bookId: string) => void;
-  returnBook: (loanId: string) => void;
-  renewBook: (loanId: string) => void;
-  buyBook: (bookId: string) => void;
-  payFine: (fineId: string) => void;
-  addBook: (book: Omit<Book, "id" | "totalBorrowCount">) => void;
-  issueManualFine: (userId: string, reason: string, amount: number) => void;
+  register: (name: string, email: string, password: string) => Promise<boolean>;
+  borrowBook: (bookId: string) => Promise<void>;
+  returnBook: (loanId: string) => Promise<void>;
+  renewBook: (loanId: string) => Promise<void>;
+  buyBook: (bookId: string) => Promise<void>;
+  payFine: (fineId: string) => Promise<void>;
+  addBook: (book: Omit<Book, "id" | "totalBorrowCount">) => Promise<void>;
+  lookupIsbn: (isbn: string) => Promise<Partial<Book> | null>;
+  issueManualFine: (userId: string, reason: string, amount: number) => Promise<void>;
+  markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  refreshData: () => void;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
 
-export function AppProvider({ children }: { children: ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>(USERS);
-  const [books, setBooks] = useState<Book[]>(BOOKS);
-  const [loans, setLoans] = useState<Loan[]>(LOANS);
-  const [fines, setFines] = useState<Fine[]>(FINES);
-  const [purchases, setPurchases] = useState<Purchase[]>(PURCHASES);
+// ─── Helper: map backend snake_case → frontend camelCase ────────────────────
 
-  const login = (email: string, _password: string): boolean => {
-    const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (user) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapBook(b: any): Book {
+  return {
+    id: String(b.id),
+    isbn: b.isbn ?? "",
+    title: b.title ?? "",
+    author: b.author?.name ?? b.authorName ?? "",
+    genre: b.genres?.map((g: any) => g.name) ?? [],
+    description: b.description ?? "",
+    coverUrl: b.coverUrl ?? "",
+    borrowStock: b.borrowStock ?? 0,
+    purchaseStock: b.purchaseStock ?? 0,
+    purchasePrice: b.purchasePrice ?? 0,
+    totalBorrowCount: b.totalBorrowCount ?? 0,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapLoan(l: any): Loan {
+  return {
+    id: String(l.id),
+    bookId: String(l.bookId),
+    userId: String(l.memberId ?? l.userId),
+    borrowedDate: l.borrowDate ?? l.borrowedDate ?? "",
+    dueDate: l.dueDate ?? "",
+    returnedDate: l.returnDate ?? l.returnedDate,
+    status: l.status?.toLowerCase() ?? "active",
+    renewCount: l.renewed ? 1 : 0,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapFine(f: any): Fine {
+  return {
+    id: String(f.id),
+    userId: String(f.memberId ?? f.userId),
+    loanId: f.loanId ? String(f.loanId) : undefined,
+    reason: f.reason ?? "",
+    amount: f.amount ?? 0,
+    issuedDate: f.issuedDate ?? "",
+    paidDate: f.paidDate,
+    status: f.paid ? "paid" : "unpaid",
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapNotification(n: any): Notification {
+  return {
+    id: String(n.id),
+    userId: String(n.userId),
+    type: n.type ?? "",
+    title: n.title ?? "",
+    message: n.message ?? "",
+    read: n.read ?? false,
+    createdAt: n.createdAt ?? "",
+  };
+}
+
+// ─── Provider ───────────────────────────────────────────────────────────────
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(() => {
+    const token = localStorage.getItem("token");
+    return token ? decodeToken(token) : null;
+  });
+  const [books, setBooks] = useState<Book[]>([]);
+  const [loans, setLoans] = useState<Loan[]>([]);
+  const [fines, setFines] = useState<Fine[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // ── Auth-expired event (from Axios interceptor) ──────────────────────────
+  useEffect(() => {
+    const handler = () => {
+      setCurrentUser(null);
+      setLoans([]); setFines([]); setPurchases([]); setNotifications([]);
+    };
+    window.addEventListener("auth-expired", handler);
+    return () => window.removeEventListener("auth-expired", handler);
+  }, []);
+
+  // ── Fetch public catalog ─────────────────────────────────────────────────
+  const fetchBooks = useCallback(async () => {
+    try {
+      const res = await apiClient.get("/books");
+      setBooks((res.data ?? []).map(mapBook));
+    } catch { /* catalog is public, but gateway may be down */ }
+  }, []);
+
+  // ── Fetch member-scoped data ─────────────────────────────────────────────
+  const fetchMyData = useCallback(async () => {
+    if (!currentUser) return;
+    setLoading(true);
+    try {
+      const [loansRes, finesRes, notifRes] = await Promise.allSettled([
+        apiClient.get("/borrows/me"),
+        apiClient.get("/fines/me"),
+        apiClient.get("/notifications/me?page=0&size=20"),
+      ]);
+
+      if (loansRes.status === "fulfilled")
+        setLoans((loansRes.value.data ?? []).map(mapLoan));
+      if (finesRes.status === "fulfilled")
+        setFines((finesRes.value.data ?? []).map(mapFine));
+      if (notifRes.status === "fulfilled") {
+        const data = notifRes.value.data;
+        const items = data?.content ?? data ?? [];
+        setNotifications(items.map(mapNotification));
+      }
+
+      // Purchases: from order history
+      try {
+        const purchasesRes = await apiClient.get("/api/orders/my");
+        setPurchases((purchasesRes.data ?? []).map((o: any) => ({
+          id: String(o.id),
+          bookId: String(o.bookId),
+          userId: String(o.memberId),
+          purchaseDate: o.createdAt ?? "",
+          amount: o.totalPrice ?? 0,
+        })));
+      } catch { /* non-critical */ }
+
+    } finally {
+      setLoading(false);
+    }
+  }, [currentUser]);
+
+  const refreshData = useCallback(() => {
+    fetchBooks();
+    fetchMyData();
+  }, [fetchBooks, fetchMyData]);
+
+  // Initial load
+  useEffect(() => { fetchBooks(); }, [fetchBooks]);
+  useEffect(() => { fetchMyData(); }, [fetchMyData]);
+
+  // ─── Auth ────────────────────────────────────────────────────────────────
+
+  const login = async (email: string, password: string): Promise<boolean> => {
+    try {
+      const data = await loginRequest(email, password);
+      localStorage.setItem("token", data.token);
+      const user = decodeToken(data.token);
       setCurrentUser(user);
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  const logout = () => setCurrentUser(null);
-
-  const register = (name: string, email: string, _password: string): boolean => {
-    const exists = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (exists) return false;
-    const newUser: User = {
-      id: `u${users.length + 1}`,
-      name,
-      email,
-      role: "member",
-      memberSince: new Date().toISOString().split("T")[0],
-    };
-    setUsers((prev) => [...prev, newUser]);
-    setCurrentUser(newUser);
-    return true;
+  const logout = () => {
+    localStorage.removeItem("token");
+    setCurrentUser(null);
+    setLoans([]); setFines([]); setPurchases([]); setNotifications([]);
   };
 
-  const borrowBook = (bookId: string) => {
-    if (!currentUser) return;
-    const book = books.find((b) => b.id === bookId);
-    if (!book || book.borrowStock <= 0) return;
+  const register = async (name: string, email: string, password: string): Promise<boolean> => {
+    try {
+      const data = await registerRequest(name, email, password);
+      localStorage.setItem("token", data.token);
+      setCurrentUser(decodeToken(data.token));
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + 14);
+  // ─── Book Actions ────────────────────────────────────────────────────────
 
-    const newLoan: Loan = {
-      id: `l${loans.length + 1}`,
-      bookId,
-      userId: currentUser.id,
-      borrowedDate: new Date().toISOString().split("T")[0],
-      dueDate: dueDate.toISOString().split("T")[0],
-      status: "active",
-      renewCount: 0,
-    };
+  const borrowBook = async (bookId: string) => {
+    await apiClient.post(`/borrows?bookId=${bookId}`);
+    refreshData();
+  };
 
-    setLoans((prev) => [...prev, newLoan]);
-    setBooks((prev) =>
-      prev.map((b) =>
-        b.id === bookId
-          ? { ...b, borrowStock: b.borrowStock - 1, totalBorrowCount: b.totalBorrowCount + 1 }
-          : b
-      )
+  const returnBook = async (loanId: string) => {
+    await apiClient.post(`/borrows/${loanId}/return`);
+    refreshData();
+  };
+
+  const renewBook = async (loanId: string) => {
+    await apiClient.post(`/borrows/${loanId}/renew`);
+    refreshData();
+  };
+
+  const buyBook = async (bookId: string) => {
+    await apiClient.post("/api/orders", { bookId, quantity: 1 });
+    refreshData();
+  };
+
+  // ─── Admin / Librarian Actions ───────────────────────────────────────────
+
+  const addBook = async (bookData: Omit<Book, "id" | "totalBorrowCount">) => {
+    await apiClient.post("/books", {
+      title: bookData.title,
+      isbn: bookData.isbn,
+      description: bookData.description,
+      coverUrl: bookData.coverUrl,
+      borrowStock: bookData.borrowStock,
+      purchaseStock: bookData.purchaseStock,
+      purchasePrice: bookData.purchasePrice,
+      authorName: bookData.author,
+      genreNames: bookData.genre,
+    });
+    fetchBooks();
+  };
+
+  const lookupIsbn = async (isbn: string): Promise<Partial<Book> | null> => {
+    try {
+      const res = await apiClient.get(`/books/lookup/${isbn}`);
+      const d = res.data;
+      return {
+        title: d.title,
+        author: d.authorName,
+        description: d.description,
+        coverUrl: d.coverUrl,
+        isbn: d.isbn,
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  const issueManualFine = async (userId: string, reason: string, amount: number) => {
+    await apiClient.post("/fines/internal/issue", { userId, loanId: null, amount, reason });
+    fetchMyData();
+  };
+
+  // ─── Fine Actions ────────────────────────────────────────────────────────
+
+  const payFine = async (fineId: string) => {
+    await apiClient.patch(`/fines/${fineId}/pay`);
+    fetchMyData();
+  };
+
+  // ─── Notification Actions ─────────────────────────────────────────────────
+
+  const markNotificationRead = async (id: string) => {
+    await apiClient.patch(`/notifications/${id}/read`);
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
   };
 
-  const returnBook = (loanId: string) => {
-    const loan = loans.find((l) => l.id === loanId);
-    if (!loan) return;
-
-    setLoans((prev) =>
-      prev.map((l) =>
-        l.id === loanId
-          ? { ...l, status: "returned", returnedDate: new Date().toISOString().split("T")[0] }
-          : l
-      )
-    );
-    setBooks((prev) =>
-      prev.map((b) =>
-        b.id === loan.bookId ? { ...b, borrowStock: b.borrowStock + 1 } : b
-      )
-    );
+  const markAllNotificationsRead = async () => {
+    await apiClient.patch("/notifications/me/read-all");
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
-  const renewBook = (loanId: string) => {
-    const loan = loans.find((l) => l.id === loanId);
-    if (!loan || loan.renewCount >= 2) return;
+  // ─── Derived ─────────────────────────────────────────────────────────────
 
-    const newDue = new Date(loan.dueDate);
-    newDue.setDate(newDue.getDate() + 14);
-
-    setLoans((prev) =>
-      prev.map((l) =>
-        l.id === loanId
-          ? {
-              ...l,
-              dueDate: newDue.toISOString().split("T")[0],
-              renewCount: l.renewCount + 1,
-              status: "active",
-            }
-          : l
-      )
-    );
-  };
-
-  const buyBook = (bookId: string) => {
-    if (!currentUser) return;
-    const book = books.find((b) => b.id === bookId);
-    if (!book || book.purchaseStock <= 0) return;
-
-    const newPurchase: Purchase = {
-      id: `p${purchases.length + 1}`,
-      bookId,
-      userId: currentUser.id,
-      purchaseDate: new Date().toISOString().split("T")[0],
-      amount: book.purchasePrice,
-    };
-
-    setPurchases((prev) => [...prev, newPurchase]);
-    setBooks((prev) =>
-      prev.map((b) =>
-        b.id === bookId ? { ...b, purchaseStock: b.purchaseStock - 1 } : b
-      )
-    );
-  };
-
-  const payFine = (fineId: string) => {
-    setFines((prev) =>
-      prev.map((f) =>
-        f.id === fineId
-          ? { ...f, status: "paid", paidDate: new Date().toISOString().split("T")[0] }
-          : f
-      )
-    );
-  };
-
-  const addBook = (bookData: Omit<Book, "id" | "totalBorrowCount">) => {
-    const newBook: Book = {
-      ...bookData,
-      id: `b${books.length + 1}`,
-      totalBorrowCount: 0,
-    };
-    setBooks((prev) => [...prev, newBook]);
-  };
-
-  const issueManualFine = (userId: string, reason: string, amount: number) => {
-    const newFine: Fine = {
-      id: `f${fines.length + 1}`,
-      userId,
-      reason,
-      amount,
-      issuedDate: new Date().toISOString().split("T")[0],
-      status: "unpaid",
-    };
-    setFines((prev) => [...prev, newFine]);
-  };
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
     <AppContext.Provider
       value={{
         currentUser,
-        users,
         books,
         loans,
         fines,
         purchases,
+        notifications,
+        unreadCount,
+        loading,
         login,
         logout,
         register,
@@ -204,7 +376,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         buyBook,
         payFine,
         addBook,
+        lookupIsbn,
         issueManualFine,
+        markNotificationRead,
+        markAllNotificationsRead,
+        refreshData,
       }}
     >
       {children}

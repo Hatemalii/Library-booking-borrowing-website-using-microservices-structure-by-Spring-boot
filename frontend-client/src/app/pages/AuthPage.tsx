@@ -104,31 +104,26 @@ export function AuthPage() {
     }
 
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800)); // Simulate async
 
     if (mode === "login") {
-      const ok = login(email, password);
+      const ok = await login(email, password);
       if (ok) {
         navigate("/dashboard");
       } else {
-        setLoginError("Invalid credentials. Try: eleanor@arcadia.lib");
+        setLoginError("Invalid email or password. Please try again.");
       }
     } else {
-      const ok = register(name, email, password);
+      const ok = await register(name, email, password);
       if (ok) {
         navigate("/dashboard");
       } else {
-        setErrors({ email: "An account with this email already exists" });
+        setErrors({ email: "Registration failed. This email may already be in use." });
       }
     }
     setLoading(false);
   };
 
-  const demoAccounts = [
-    { label: "Member", email: "eleanor@arcadia.lib", role: "member" },
-    { label: "Librarian", email: "james@arcadia.lib", role: "librarian" },
-    { label: "Admin", email: "victoria@arcadia.lib", role: "admin" },
-  ];
+  // Demo accounts removed — use real registered accounts
 
   return (
     <div
