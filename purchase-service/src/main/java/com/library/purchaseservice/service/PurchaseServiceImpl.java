@@ -22,7 +22,8 @@ public class PurchaseServiceImpl implements PurchaseService {
     private final CatalogClient catalogClient;
     private final NotificationClient notificationClient;
 
-    public PurchaseServiceImpl(OrderRepository orderRepository, CatalogClient catalogClient, NotificationClient notificationClient) {
+    public PurchaseServiceImpl(OrderRepository orderRepository, CatalogClient catalogClient,
+            NotificationClient notificationClient) {
         this.orderRepository = orderRepository;
         this.catalogClient = catalogClient;
         this.notificationClient = notificationClient;
@@ -45,6 +46,8 @@ public class PurchaseServiceImpl implements PurchaseService {
         order.setTotalPrice(unitPrice.multiply(BigDecimal.valueOf(request.getQuantity())));
 
         Order savedOrder = orderRepository.save(order);
+        catalogClient.decrementPurchaseStock(order.getBookId(), -request.getQuantity());
+
         return mapToOrderResponse(savedOrder);
     }
 
@@ -98,8 +101,7 @@ public class PurchaseServiceImpl implements PurchaseService {
         order.setStatus(OrderStatus.COMPLETED);
         Order updatedOrder = orderRepository.save(order);
 
-        // Decrement stock in catalog
-        catalogClient.decrementPurchaseStock(order.getBookId(), -1);
+        // Stock is already decremented upon creation
 
         return mapToOrderResponse(updatedOrder);
     }
@@ -118,6 +120,10 @@ public class PurchaseServiceImpl implements PurchaseService {
 
         order.setStatus(OrderStatus.CANCELLED);
         Order updatedOrder = orderRepository.save(order);
+
+        // Restock in catalog
+        catalogClient.decrementPurchaseStock(order.getBookId(), order.getQuantity());
+
         return mapToOrderResponse(updatedOrder);
     }
 
