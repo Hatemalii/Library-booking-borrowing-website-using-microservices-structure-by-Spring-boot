@@ -1,0 +1,67 @@
+import { createBrowserRouter, Navigate } from "react-router";
+import { AuthPage } from "./pages/AuthPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { CatalogPage } from "./pages/CatalogPage";
+import { FinesPage } from "./pages/FinesPage";
+import { AdminPage } from "./pages/AdminPage";
+import { Layout } from "./components/Layout";
+import { useApp } from "./context/AppContext";
+
+function ProtectedLayout({ children }: { children: React.ReactNode }) {
+  const { currentUser } = useApp();
+  if (!currentUser) return <Navigate to="/" replace />;
+  return <Layout>{children}</Layout>;
+}
+
+function PublicRoute({ children }: { children: React.ReactNode }) {
+  const { currentUser } = useApp();
+  if (currentUser) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    element: (
+      <PublicRoute>
+        <AuthPage />
+      </PublicRoute>
+    ),
+  },
+  {
+    path: "/dashboard",
+    element: (
+      <ProtectedLayout>
+        <DashboardPage />
+      </ProtectedLayout>
+    ),
+  },
+  {
+    path: "/catalog",
+    element: (
+      <ProtectedLayout>
+        <CatalogPage />
+      </ProtectedLayout>
+    ),
+  },
+  {
+    path: "/fines",
+    element: (
+      <ProtectedLayout>
+        <FinesPage />
+      </ProtectedLayout>
+    ),
+  },
+  {
+    path: "/admin",
+    element: (
+      <ProtectedLayout>
+        <AdminPage />
+      </ProtectedLayout>
+    ),
+  },
+  {
+    path: "*",
+    element: <Navigate to="/" replace />,
+  },
+]);
