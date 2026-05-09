@@ -39,4 +39,10 @@ public class AuthController {
         authService.blockUser(userId);
         return ResponseEntity.ok().build();
     }
+
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/users/librarian")
+    public ResponseEntity<com.library.authservice.entity.User> createLibrarian(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.createLibrarian(request));
+    }
 }

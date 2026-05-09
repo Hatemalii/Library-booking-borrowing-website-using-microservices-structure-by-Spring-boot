@@ -77,4 +77,21 @@ public class AuthService {
         user.setActive(false);
         userRepository.save(user);
     }
+
+    public User createLibrarian(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email already in use");
+        }
+
+        User user = User.builder()
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .role(Role.LIBRARIAN)
+                .isActive(true)
+                .build();
+
+        return userRepository.save(user);
+    }
 }

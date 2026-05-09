@@ -93,6 +93,62 @@ export function UserManagementPage() {
         </div>
       </div>
 
+
+      <div className="max-w-7xl mx-auto px-6 mb-8">
+        <div className="p-6 rounded-xl border bg-white" style={{ borderColor: "rgba(110,80,40,0.15)", boxShadow: "0 4px 20px rgba(74,44,23,0.05)" }}>
+          <h2 className="text-lg font-medium mb-4 text-[#4a2c17]" style={{ fontFamily: "var(--font-serif)" }}>Add Librarian Account</h2>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const target = e.target as typeof e.target & {
+                firstName: { value: string };
+                lastName: { value: string };
+                email: { value: string };
+                password: { value: string };
+              };
+              setLoading(true);
+              try {
+                await apiClient.post("/auth/users/librarian", {
+                  firstName: target.firstName.value,
+                  lastName: target.lastName.value,
+                  email: target.email.value,
+                  password: target.password.value,
+                });
+                fetchUsers();
+                (e.target as HTMLFormElement).reset();
+              } catch (err) {
+                console.error("Failed to create librarian", err);
+              } finally {
+                setLoading(false);
+              }
+            }}
+            className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end"
+          >
+            <div>
+              <label className="block text-xs text-[#7a6a50] mb-1">First Name</label>
+              <input name="firstName" required className="w-full px-3 py-2 text-sm border rounded-lg outline-none" placeholder="Jane" />
+            </div>
+            <div>
+              <label className="block text-xs text-[#7a6a50] mb-1">Last Name</label>
+              <input name="lastName" required className="w-full px-3 py-2 text-sm border rounded-lg outline-none" placeholder="Doe" />
+            </div>
+            <div>
+              <label className="block text-xs text-[#7a6a50] mb-1">Email</label>
+              <input name="email" type="email" required className="w-full px-3 py-2 text-sm border rounded-lg outline-none" placeholder="jane@arcadia.com" />
+            </div>
+            <div>
+              <label className="block text-xs text-[#7a6a50] mb-1">Password</label>
+              <input name="password" type="password" required className="w-full px-3 py-2 text-sm border rounded-lg outline-none" placeholder="Min 8 characters" minLength={8} />
+            </div>
+            <div>
+              <button type="submit" className="w-full py-2 bg-[#6aa193] text-white text-sm font-medium rounded-lg hover:bg-[#4d7d70] transition-colors">
+                Create Account
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-6">
         <div className="rounded-xl border overflow-hidden" style={{ borderColor: "rgba(110,80,40,0.15)", background: "white", boxShadow: "0 4px 20px rgba(74,44,23,0.05)" }}>
           <div className="overflow-x-auto">
