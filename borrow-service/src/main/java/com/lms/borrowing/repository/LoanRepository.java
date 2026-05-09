@@ -9,5 +9,9 @@ import java.util.List;
 
 public interface LoanRepository extends JpaRepository<Loan, Long> {
 
+    List<Loan> findByMemberId(Long memberId);
+
     List<Loan> findByDueDateBeforeAndStatus(LocalDate date, LoanStatus status);
+
+    List<Loan> findByStatusAndDueDateBefore(LoanStatus status, LocalDate date);
 }

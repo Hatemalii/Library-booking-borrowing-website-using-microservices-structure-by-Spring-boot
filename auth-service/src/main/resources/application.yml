@@ -5,14 +5,14 @@ spring:
   application:
     name: auth-service
   datasource:
-    url: jdbc:postgresql://localhost:5433/auth_db
-    username: lms
-    password: lms_dev
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/auth_db}
+    username: ${DB_USER:lms}
+    password: ${DB_PASSWORD:lms_dev}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -20,10 +20,10 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
 
 jwt:
-  secret: "ishouldremebertochangethistoenvatsomepoint"
-  expiration-ms: 86400000     # 24 hours
+  secret: ${JWT_SECRET:ishouldremebertochangethistoenvatsomepoint}
+  expiration-ms: 86400000

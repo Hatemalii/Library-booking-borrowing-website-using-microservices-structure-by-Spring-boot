@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.library.purchaseservice.client.CatalogClient;
 import com.library.purchaseservice.client.NotificationClient;
 import com.library.purchaseservice.client.NotificationRequest;
+import com.library.purchaseservice.client.AvailabilityResponse;
 
 import java.math.BigDecimal;
 import java.util.List;

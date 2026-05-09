@@ -1,10 +1,24 @@
-# docker-compose.yml (dev — databases only)
 version: "3.9"
+
+# ─── Shared env for all Spring services ───────────────────────────────────────
+x-spring-common: &spring-common
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  JWT_SECRET: ishouldremebertochangethistoenvatsomepoint
+  DB_USER: lms
+  DB_PASSWORD: lms_dev
+
+networks:
+  lms-network:
+    driver: bridge
 
 services:
 
+  # ═══════════════════════════════════════════════════════════════════════════
+  # DATABASES
+  # ═══════════════════════════════════════════════════════════════════════════
+
   postgres-auth:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: auth_db
       POSTGRES_USER: lms
@@ -13,9 +27,15 @@ services:
       - "5433:5432"
     volumes:
       - auth_data:/var/lib/postgresql/data
+    networks: [lms-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   postgres-catalog:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: catalog_db
       POSTGRES_USER: lms
@@ -24,9 +44,15 @@ services:
       - "5434:5432"
     volumes:
       - catalog_data:/var/lib/postgresql/data
+    networks: [lms-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d catalog_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   postgres-borrow:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: borrow_db
       POSTGRES_USER: lms
@@ -35,9 +61,15 @@ services:
       - "5435:5432"
     volumes:
       - borrow_data:/var/lib/postgresql/data
+    networks: [lms-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d borrow_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   postgres-purchase:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: purchase_db
       POSTGRES_USER: lms
@@ -46,9 +78,15 @@ services:
       - "5436:5432"
     volumes:
       - purchase_data:/var/lib/postgresql/data
+    networks: [lms-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d purchase_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   postgres-fines:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: fines_db
       POSTGRES_USER: lms
@@ -57,9 +95,15 @@ services:
       - "5437:5432"
     volumes:
       - fines_data:/var/lib/postgresql/data
+    networks: [lms-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d fines_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   postgres-notifications:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: notification_db
       POSTGRES_USER: lms
@@ -68,6 +112,160 @@ services:
       - "5438:5432"
     volumes:
       - notification_data:/var/lib/postgresql/data
+    networks: [lms-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms -d notification_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # INFRASTRUCTURE — Eureka Service Registry
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  eureka-server:
+    build: ./eureka-server
+    ports:
+      - "8761:8761"
+    networks: [lms-network]
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health 2>/dev/null || wget -qO- http://localhost:8761/ 2>/dev/null | grep -q eureka"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # MICROSERVICES
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      <<: *spring-common
+      DB_URL: jdbc:postgresql://postgres-auth:5432/auth_db
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [lms-network]
+    restart: on-failure
+
+  catalog-service:
+    build: ./catalog-service
+    ports:
+      - "8082:8082"
+    environment:
+      <<: *spring-common
+      DB_URL: jdbc:postgresql://postgres-catalog:5432/catalog_db
+    depends_on:
+      postgres-catalog:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [lms-network]
+    restart: on-failure
+
+  borrow-service:
+    build: ./borrow-service
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *spring-common
+      DB_URL: jdbc:postgresql://postgres-borrow:5432/borrow_db
+    depends_on:
+      postgres-borrow:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [lms-network]
+    restart: on-failure
+
+  purchase-service:
+    build: ./purchase-service
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *spring-common
+      DB_URL: jdbc:postgresql://postgres-purchase:5432/purchase_db
+    depends_on:
+      postgres-purchase:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [lms-network]
+    restart: on-failure
+
+  fines-service:
+    build: ./fines-service
+    ports:
+      - "8085:8085"
+    environment:
+      <<: *spring-common
+      DB_URL: jdbc:postgresql://postgres-fines:5432/fines_db
+    depends_on:
+      postgres-fines:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [lms-network]
+    restart: on-failure
+
+  notification-service:
+    build: ./notification-service
+    ports:
+      - "8086:8086"
+    environment:
+      <<: *spring-common
+      DB_URL: jdbc:postgresql://postgres-notifications:5432/notification_db
+    depends_on:
+      postgres-notifications:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [lms-network]
+    restart: on-failure
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # API GATEWAY — start last, after services register with Eureka
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *spring-common
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+    networks: [lms-network]
+    restart: on-failure
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # FRONTEND
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  frontend:
+    build: ./frontend-client
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_GATEWAY_URL=http://localhost:8080
+    networks: [lms-network]
+    restart: on-failure
+
+# ═══════════════════════════════════════════════════════════════════════════
+# VOLUMES
+# ═══════════════════════════════════════════════════════════════════════════
 
 volumes:
   auth_data:
