@@ -277,23 +277,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // ─── Book Actions ────────────────────────────────────────────────────────
 
   const borrowBook = async (bookId: string) => {
-    await apiClient.post(`/borrows?bookId=${bookId}`);
-    refreshData();
+    try {
+      await apiClient.post(`/borrows?bookId=${bookId}`);
+    } finally {
+      refreshData();
+    }
   };
 
   const returnBook = async (loanId: string) => {
-    await apiClient.post(`/borrows/${loanId}/return`);
-    refreshData();
+    try {
+      await apiClient.post(`/borrows/${loanId}/return`);
+    } finally {
+      refreshData();
+    }
   };
 
   const renewBook = async (loanId: string) => {
-    await apiClient.post(`/borrows/${loanId}/renew`);
-    refreshData();
+    try {
+      await apiClient.post(`/borrows/${loanId}/renew`);
+    } finally {
+      refreshData();
+    }
   };
 
   const buyBook = async (bookId: string) => {
-    await apiClient.post("/api/orders", { bookId, quantity: 1 });
-    refreshData();
+    try {
+      await apiClient.post("/api/orders", { bookId, quantity: 1 });
+    } finally {
+      refreshData();
+    }
   };
 
   // ─── Admin / Librarian Actions ───────────────────────────────────────────

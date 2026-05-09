@@ -25,8 +25,16 @@ public class HeaderSecurityFilter extends OncePerRequestFilter {
 
         String userId = request.getHeader("X-User-Id");
         String role = request.getHeader("X-User-Role");
+        String internalService = request.getHeader("X-Internal-Service");
 
-        if (userId != null && role != null) {
+        if ("true".equals(internalService)) {
+            var authentication = new UsernamePasswordAuthenticationToken(
+                    "SYSTEM",
+                    null,
+                    List.of(new SimpleGrantedAuthority("ROLE_INTERNAL"))
+            );
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+        } else if (userId != null && role != null) {
             var authentication = new UsernamePasswordAuthenticationToken(
                     Long.valueOf(userId),
                     null,

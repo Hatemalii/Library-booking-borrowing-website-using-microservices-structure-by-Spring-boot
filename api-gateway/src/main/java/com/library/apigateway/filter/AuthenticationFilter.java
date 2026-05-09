@@ -35,7 +35,21 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
         return ((exchange, chain) -> {
             ServerHttpRequest request = exchange.getRequest();
 
-            // Pass OPTIONS preflight requests through — browsers send these without auth headers
+            if (request.getHeaders().containsKey("X-Internal-Service") ||
+                    request.getHeaders().containsKey("X-User-Id") ||
+                    request.getHeaders().containsKey("X-User-Role")) {
+                ServerHttpRequest modified = exchange.getRequest().mutate()
+                        .headers(h -> {
+                            h.remove("X-Internal-Service");
+                            h.remove("X-User-Id");
+                            h.remove("X-User-Role");
+                        })
+                        .build();
+                return chain.filter(exchange.mutate().request(modified).build());
+            }
+
+            // Pass OPTIONS preflight requests through — browsers send these without auth
+            // headers
             if (request.getMethod() == org.springframework.http.HttpMethod.OPTIONS) {
                 return chain.filter(exchange);
             }

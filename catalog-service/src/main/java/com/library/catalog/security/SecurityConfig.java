@@ -28,6 +28,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // Allow GET requests for everyone (guests/members/librarians)
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/**").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/books/*/borrow-stock").hasAnyRole("INTERNAL", "ADMIN", "LIBRARIAN")
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/books/*/purchase-stock").hasAnyRole("INTERNAL", "ADMIN", "LIBRARIAN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(headerSecurityFilter, UsernamePasswordAuthenticationFilter.class)
