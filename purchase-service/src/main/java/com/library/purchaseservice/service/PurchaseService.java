@@ -17,5 +17,5 @@ public interface PurchaseService {
 
     OrderResponse completeOrder(Long orderId);
 
-    OrderResponse cancelOrder(Long orderId);
+    OrderResponse cancelOrder(Long orderId, Long userId, String role);
 }
