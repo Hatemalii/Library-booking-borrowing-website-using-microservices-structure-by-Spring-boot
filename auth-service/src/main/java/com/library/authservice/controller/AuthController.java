@@ -26,4 +26,17 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
+
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/users")
+    public ResponseEntity<java.util.List<com.library.authservice.entity.User>> getAllUsers() {
+        return ResponseEntity.ok(authService.getAllUsers());
+    }
+
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/users/{userId}/block")
+    public ResponseEntity<Void> blockUser(@PathVariable Long userId) {
+        authService.blockUser(userId);
+        return ResponseEntity.ok().build();
+    }
 }

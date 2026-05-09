@@ -66,4 +66,15 @@ public class AuthService {
 
         return new AuthResponse(token, user.getEmail(), user.getRole().name());
     }
+
+    public java.util.List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    public void blockUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.setActive(false);
+        userRepository.save(user);
+    }
 }
