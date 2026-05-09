@@ -25,6 +25,8 @@ spring:
           uri: lb://catalog-service
           predicates:
             - Path=/books/**, /authors/**, /genres/**
+          filters:
+            - AuthenticationFilter
 
         - id: purchase-service
           uri: lb://purchase-service
