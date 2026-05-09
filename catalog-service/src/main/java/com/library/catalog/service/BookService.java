@@ -8,6 +8,7 @@ import com.library.catalog.model.Genre;
 import com.library.catalog.repository.AuthorRepository;
 import com.library.catalog.repository.BookRepository;
 import com.library.catalog.repository.GenreRepository;
+import com.library.catalog.specification.BookSearchSpec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -84,16 +85,7 @@ public class BookService {
 
 
     public List<Book> searchBooks(String title, String authorName, String genreName) {
-        if (title != null) {
-            return bookRepository.findByTitleContainingIgnoreCase(title);
-        }
-        if (authorName != null) {
-            return bookRepository.findByAuthor_NameContainingIgnoreCase(authorName);
-        }
-        if (genreName != null) {
-            return bookRepository.findByGenres_NameIgnoreCase(genreName);
-        }
-        return bookRepository.findAll();
+        return bookRepository.findAll(BookSearchSpec.search(title, authorName, genreName));
     }
 
     public AvailabilityResponse checkAvailability(Long bookId) {

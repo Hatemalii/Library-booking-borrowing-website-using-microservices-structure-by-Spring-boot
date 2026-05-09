@@ -2,6 +2,8 @@ package com.library.catalog.controller;
 
 import com.library.catalog.dto.BookRequestDTO;
 import com.library.catalog.dto.AvailabilityResponse;
+import com.library.catalog.dto.ExternalBookDTO;
+import com.library.catalog.client.ExternalBookClient;
 import com.library.catalog.model.Book;
 import com.library.catalog.service.BookService;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,17 @@ import java.util.List;
 public class BookController {
 
     private final BookService bookService;
+    private final ExternalBookClient externalBookClient;
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    @GetMapping("/lookup/{isbn}")
+    public ResponseEntity<ExternalBookDTO> lookupBook(@PathVariable String isbn) {
+        ExternalBookDTO externalBook = externalBookClient.fetchBookDetailsByIsbn(isbn);
+        if (externalBook == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(externalBook);
+    }
 
 
     @GetMapping
