@@ -92,6 +92,7 @@ interface AppContextType {
   buyBook: (bookId: string) => Promise<void>;
   payFine: (fineId: string) => Promise<void>;
   addBook: (book: Omit<Book, "id" | "totalBorrowCount">) => Promise<void>;
+  updateBook: (id: string, book: Omit<Book, "id" | "totalBorrowCount">) => Promise<void>;
   lookupIsbn: (isbn: string) => Promise<Partial<Book> | null>;
   issueManualFine: (userId: string, reason: string, amount: number) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
@@ -115,7 +116,7 @@ function mapBook(b: any): Book {
     coverUrl: b.coverUrl ?? "",
     borrowStock: b.borrowStock ?? 0,
     purchaseStock: b.purchaseStock ?? 0,
-    purchasePrice: b.purchasePrice ?? 0,
+    purchasePrice: b.price ?? 0,
     totalBorrowCount: b.totalBorrowCount ?? 0,
   };
 }
@@ -303,7 +304,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       coverUrl: bookData.coverUrl,
       borrowStock: bookData.borrowStock,
       purchaseStock: bookData.purchaseStock,
-      purchasePrice: bookData.purchasePrice,
+      price: bookData.purchasePrice,
+      authorName: bookData.author,
+      genreNames: bookData.genre,
+    });
+    fetchBooks();
+  };
+
+  const updateBook = async (id: string, bookData: Omit<Book, "id" | "totalBorrowCount">) => {
+    await apiClient.put(`/books/${id}`, {
+      title: bookData.title,
+      isbn: bookData.isbn,
+      description: bookData.description,
+      coverUrl: bookData.coverUrl,
+      borrowStock: bookData.borrowStock,
+      purchaseStock: bookData.purchaseStock,
+      price: bookData.purchasePrice,
       authorName: bookData.author,
       genreNames: bookData.genre,
     });
@@ -376,6 +392,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         buyBook,
         payFine,
         addBook,
+        updateBook,
         lookupIsbn,
         issueManualFine,
         markNotificationRead,

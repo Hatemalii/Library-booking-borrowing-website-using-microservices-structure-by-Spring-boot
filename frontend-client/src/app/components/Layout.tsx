@@ -47,7 +47,13 @@ export function Layout({ children }: LayoutProps) {
     { href: "/catalog", label: "The Library", icon: Library },
     { href: "/fines", label: "Fines & History", icon: Receipt },
     ...(currentUser?.role === "LIBRARIAN" || currentUser?.role === "ADMIN"
-      ? [{ href: "/admin", label: "Control Room", icon: ShieldCheck }]
+      ? [
+          { href: "/admin", label: "Control Room", icon: ShieldCheck },
+          { href: "/admin/catalog", label: "Catalog Mgmt", icon: BookOpen },
+        ]
+      : []),
+    ...(currentUser?.role === "ADMIN"
+      ? [{ href: "/admin/users", label: "User Mgmt", icon: User }]
       : []),
   ];
 

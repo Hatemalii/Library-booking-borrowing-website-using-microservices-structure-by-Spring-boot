@@ -4,6 +4,8 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { FinesPage } from "./pages/FinesPage";
 import { AdminPage } from "./pages/AdminPage";
+import { CatalogManagementPage } from "./pages/CatalogManagementPage";
+import { UserManagementPage } from "./pages/UserManagementPage";
 import { Layout } from "./components/Layout";
 import { useApp } from "./context/AppContext";
 
@@ -57,6 +59,22 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedLayout>
         <AdminPage />
+      </ProtectedLayout>
+    ),
+  },
+  {
+    path: "/admin/catalog",
+    element: (
+      <ProtectedLayout>
+        <CatalogManagementPage />
+      </ProtectedLayout>
+    ),
+  },
+  {
+    path: "/admin/users",
+    element: (
+      <ProtectedLayout>
+        <UserManagementPage />
       </ProtectedLayout>
     ),
   },
