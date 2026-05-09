@@ -11,7 +11,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { useApp } from "../context/AppContext";
+import { useApp, Book, Loan } from "../context/AppContext";
 import { apiClient } from "../../api/client";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -38,7 +38,9 @@ function getDaysOverdue(dueDate: string): number {
 
 
 export function AdminPage() {
-  const { currentUser, books, loans, fines, issueManualFine } = useApp();
+  const { currentUser, books, fines, issueManualFine } = useApp();
+  
+  const [allLoans, setAllLoans] = useState<Loan[]>([]);
 
   // Users list for showing patron names
   const [users, setUsers] = useState<Array<{ id: string; name: string; email: string }>>([]);
@@ -50,6 +52,20 @@ export function AdminPage() {
           id: String(u.id),
           name: `${u.firstName} ${u.lastName}`,
           email: u.email,
+        })));
+      }).catch(() => {});
+
+      apiClient.get("/borrows").then((res) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        setAllLoans((res.data ?? []).map((l: any) => ({
+          id: String(l.id),
+          bookId: String(l.bookId),
+          userId: String(l.memberId ?? l.userId),
+          borrowedDate: l.borrowDate ?? l.borrowedDate ?? "",
+          dueDate: l.dueDate ?? "",
+          returnedDate: l.returnDate ?? l.returnedDate,
+          status: l.status?.toLowerCase() ?? "active",
+          renewCount: l.renewed ? 1 : 0,
         })));
       }).catch(() => {});
     }
@@ -76,7 +92,8 @@ export function AdminPage() {
     );
   }
 
-  const overdueLoans = loans.filter((l) => l.status === "overdue");
+  const overdueLoans = allLoans.filter((l) => l.status === "overdue");
+  const activeLoans = allLoans.filter((l) => l.status === "active");
   const totalFineCollected = fines
     .filter((f) => f.status === "paid")
     .reduce((acc, f) => acc + f.amount, 0);
@@ -279,6 +296,102 @@ export function AdminPage() {
                           </motion.div>
                         )}
                       </AnimatePresence>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
+
+          {/* Borrowed Books Table */}
+          <section className="mb-10">
+            <div className="flex items-end justify-between mb-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm" style={{ background: "linear-gradient(135deg, #6aa193, #4d7d70)" }}>
+                  <BookOpen className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h2 style={{ fontFamily: "var(--font-serif)", color: "#4a2c17", fontSize: "20px" }}>Borrowed Books</h2>
+                  <p className="text-xs text-[#7a6a50]">{activeLoans.length} active loan{activeLoans.length !== 1 ? "s" : ""}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border overflow-hidden" style={{ borderColor: "rgba(110,80,40,0.12)" }}>
+              {/* Table Header */}
+              <div
+                className="grid grid-cols-12 px-5 py-3 text-[10px] uppercase tracking-[0.1em] border-b"
+                style={{ background: "linear-gradient(180deg, #f0e8d4, #e8dcc4)", borderColor: "rgba(110,80,40,0.15)", color: "#7a6a50" }}
+              >
+                <div className="col-span-3">Patron</div>
+                <div className="col-span-4">Book</div>
+                <div className="col-span-2">Due Date</div>
+                <div className="col-span-1">Status</div>
+                <div className="col-span-2 text-right">Details</div>
+              </div>
+
+              {activeLoans.length === 0 ? (
+                <div className="py-12 text-center" style={{ background: "#fdf5e6" }}>
+                  <BookOpen className="w-10 h-10 mx-auto mb-3 text-[#eec67d]" />
+                  <p className="text-sm text-[#7a6a50]" style={{ fontFamily: "var(--font-serif)" }}>
+                    No books are currently borrowed.
+                  </p>
+                </div>
+              ) : (
+                activeLoans.map((loan, i) => {
+                  const book = books.find((b) => b.id === loan.bookId);
+                  const user = users.find((u) => u.id === loan.userId);
+
+                  return (
+                    <div key={loan.id}>
+                      <div
+                        className="grid grid-cols-12 px-5 py-4 border-b last:border-b-0 items-center hover:bg-[#f9f2e4] transition-colors"
+                        style={{
+                          borderColor: "rgba(110,80,40,0.07)",
+                          background: i % 2 === 0 ? "rgba(255,255,255,0.4)" : "transparent",
+                        }}
+                      >
+                        {/* Patron */}
+                        <div className="col-span-3">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs flex-shrink-0"
+                              style={{ background: "linear-gradient(135deg, #6aa193, #4d7d70)" }}
+                            >
+                              {user?.name?.charAt(0) ?? "?"}
+                            </div>
+                            <span className="text-xs text-[#0e0d0b] truncate" style={{ fontFamily: "var(--font-serif)" }}>
+                              {user?.name?.split(" ")[0] ?? "Unknown"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Book */}
+                        <div className="col-span-4 pr-2">
+                          <p className="text-xs text-[#0e0d0b] truncate">{book?.title ?? "—"}</p>
+                          <p className="text-[10px] text-[#7a6a50]">{book?.author}</p>
+                        </div>
+
+                        {/* Due Date */}
+                        <div className="col-span-2 text-xs text-[#7a6a50] flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {formatDate(loan.dueDate)}
+                        </div>
+
+                        {/* Status */}
+                        <div className="col-span-1">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: "rgba(106,161,147,0.15)", color: "#4d7d70" }}>
+                            Active
+                          </span>
+                        </div>
+
+                        {/* Details */}
+                        <div className="col-span-2 flex justify-end">
+                          <span className="text-[10px] text-[#7a6a50]">
+                            {loan.renewCount > 0 ? "Renewed once" : "Original loan"}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   );
                 })
