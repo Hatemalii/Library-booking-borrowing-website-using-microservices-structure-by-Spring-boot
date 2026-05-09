@@ -40,7 +40,7 @@ public class PurchaseServiceImpl implements PurchaseService {
         order.setBookId(request.getBookId());
         order.setQuantity(request.getQuantity());
 
-        BigDecimal unitPrice = BigDecimal.valueOf(100.00);
+        BigDecimal unitPrice = BigDecimal.valueOf(availability.getPrice());
         order.setUnitPrice(unitPrice);
         order.setTotalPrice(unitPrice.multiply(BigDecimal.valueOf(request.getQuantity())));
 
@@ -99,7 +99,7 @@ public class PurchaseServiceImpl implements PurchaseService {
         Order updatedOrder = orderRepository.save(order);
 
         // Decrement stock in catalog
-        catalogClient.decrementPurchaseStock(order.getBookId());
+        catalogClient.decrementPurchaseStock(order.getBookId(), -1);
 
         return mapToOrderResponse(updatedOrder);
     }

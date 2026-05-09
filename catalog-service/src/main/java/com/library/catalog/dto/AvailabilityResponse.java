@@ -10,4 +10,5 @@ import lombok.NoArgsConstructor;
 public class AvailabilityResponse {
     private boolean borrowAvailable;
     private boolean purchaseAvailable;
+    private double price;
 }

@@ -49,7 +49,7 @@ public class BookService {
                             newGenre.setName(name);
                             return genreRepository.save(newGenre);
                         }))
-                .toList();
+                .collect(java.util.stream.Collectors.toList());
 
 
         Book book = new Book();
@@ -85,7 +85,7 @@ public class BookService {
                             newGenre.setName(name);
                             return genreRepository.save(newGenre);
                         }))
-                .toList();
+                .collect(java.util.stream.Collectors.toList());
 
         book.setTitle(dto.getTitle());
         book.setIsbn(dto.getIsbn());
@@ -114,7 +114,8 @@ public class BookService {
         Book book = getBookById(bookId);
         return new AvailabilityResponse(
                 book.getBorrowStock() > 0,
-                book.getPurchaseStock() > 0
+                book.getPurchaseStock() > 0,
+                book.getPrice()
         );
     }
 

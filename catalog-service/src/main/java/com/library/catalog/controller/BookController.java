@@ -71,14 +71,14 @@ public class BookController {
     }
 
 
-    @PatchMapping("/{id}/borrow-stock")
+    @PutMapping("/{id}/borrow-stock")
     public ResponseEntity<Void> updateBorrowStock(@PathVariable Long id,
                                                   @RequestParam int delta) {
         bookService.updateBorrowStock(id, delta);
         return ResponseEntity.ok().build();
     }
 
-    @PatchMapping("/{id}/purchase-stock")
+    @PutMapping("/{id}/purchase-stock")
     public ResponseEntity<Void> updatePurchaseStock(@PathVariable Long id,
                                                     @RequestParam int delta) {
         bookService.updatePurchaseStock(id, delta);
