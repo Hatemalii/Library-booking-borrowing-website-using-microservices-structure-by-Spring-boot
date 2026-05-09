@@ -1,0 +1,64 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5173"
+              - "http://localhost:3000"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+
+        - id: catalog-service
+          uri: lb://catalog-service
+          predicates:
+            - Path=/books/**, /authors/**, /genres/**
+
+        - id: purchase-service
+          uri: lb://purchase-service
+          predicates:
+            - Path=/api/orders/**, /purchases/**
+          filters:
+            - AuthenticationFilter
+
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/notifications/**
+          filters:
+            - AuthenticationFilter
+
+        - id: borrow-service
+          uri: lb://borrow-service
+          predicates:
+            - Path=/borrows/**
+          filters:
+            - AuthenticationFilter
+
+        - id: fines-service
+          uri: lb://fines-service
+          predicates:
+            - Path=/fines/**
+          filters:
+            - AuthenticationFilter
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+
+jwt:
+  secret: ${JWT_SECRET:ishouldremebertochangethistoenvatsomepoint}
+

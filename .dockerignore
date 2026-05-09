@@ -1,0 +1,20 @@
+# Java build artifacts
+**/target/
+**/build/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Frontend
+frontend-client/node_modules/
+frontend-client/.pnpm-store/
+frontend-client/dist/
+
+# Git
+.git/
+.gitignore
+
+# OS
+.DS_Store

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/notifications")
@@ -61,6 +62,7 @@ public class NotificationController {
         service.deleteNotification(id, userId);
         return "deleted";
     }
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/user/{userId}")
     public Page<NotificationResponse> getByUserId(
             @PathVariable Long userId,

@@ -2,16 +2,28 @@ server:
   port: 8086
 
 spring:
+  application:
+    name: notification-service
   datasource:
-    url: jdbc:postgresql://host.docker.internal:5432/notification_db
-    username: postgres
-    password: postgres
-
+    url: ${DB_URL:jdbc:postgresql://localhost:5438/notification_db}
+    username: ${DB_USER:lms}
+    password: ${DB_PASSWORD:lms_dev}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
 
 management:
   endpoints:

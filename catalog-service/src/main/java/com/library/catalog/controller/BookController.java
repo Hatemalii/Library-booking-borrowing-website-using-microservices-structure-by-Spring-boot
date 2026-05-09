@@ -1,11 +1,15 @@
 package com.library.catalog.controller;
 
 import com.library.catalog.dto.BookRequestDTO;
+import com.library.catalog.dto.AvailabilityResponse;
+import com.library.catalog.dto.ExternalBookDTO;
+import com.library.catalog.client.ExternalBookClient;
 import com.library.catalog.model.Book;
 import com.library.catalog.service.BookService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
@@ -14,6 +18,17 @@ import java.util.List;
 public class BookController {
 
     private final BookService bookService;
+    private final ExternalBookClient externalBookClient;
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    @GetMapping("/lookup/{isbn}")
+    public ResponseEntity<ExternalBookDTO> lookupBook(@PathVariable String isbn) {
+        ExternalBookDTO externalBook = externalBookClient.fetchBookDetailsByIsbn(isbn);
+        if (externalBook == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(externalBook);
+    }
 
 
     @GetMapping
@@ -30,17 +45,20 @@ public class BookController {
         return ResponseEntity.ok(bookService.getBookById(id));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
     @PostMapping
     public ResponseEntity<Book> addBook(@RequestBody BookRequestDTO dto) {
         return ResponseEntity.ok(bookService.addBook(dto));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
     @PutMapping("/{id}")
     public ResponseEntity<Book> updateBook(@PathVariable Long id,
                                            @RequestBody BookRequestDTO dto) {
         return ResponseEntity.ok(bookService.updateBook(id, dto));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
         bookService.deleteBook(id);
@@ -48,7 +66,7 @@ public class BookController {
     }
 
     @GetMapping("/{id}/availability")
-    public ResponseEntity<Boolean> checkAvailability(@PathVariable Long id) {
+    public ResponseEntity<AvailabilityResponse> checkAvailability(@PathVariable Long id) {
         return ResponseEntity.ok(bookService.checkAvailability(id));
     }
 

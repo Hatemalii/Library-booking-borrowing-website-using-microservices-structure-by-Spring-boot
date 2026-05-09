@@ -2,11 +2,13 @@ package com.library.catalog.service;
 
 import com.library.catalog.model.Author;
 import com.library.catalog.dto.BookRequestDTO;
+import com.library.catalog.dto.AvailabilityResponse;
 import com.library.catalog.model.Book;
 import com.library.catalog.model.Genre;
 import com.library.catalog.repository.AuthorRepository;
 import com.library.catalog.repository.BookRepository;
 import com.library.catalog.repository.GenreRepository;
+import com.library.catalog.specification.BookSearchSpec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -83,21 +85,15 @@ public class BookService {
 
 
     public List<Book> searchBooks(String title, String authorName, String genreName) {
-        if (title != null) {
-            return bookRepository.findByTitleContainingIgnoreCase(title);
-        }
-        if (authorName != null) {
-            return bookRepository.findByAuthor_NameContainingIgnoreCase(authorName);
-        }
-        if (genreName != null) {
-            return bookRepository.findByGenres_NameIgnoreCase(genreName);
-        }
-        return bookRepository.findAll();
+        return bookRepository.findAll(BookSearchSpec.search(title, authorName, genreName));
     }
 
-    public boolean checkAvailability(Long bookId) {
+    public AvailabilityResponse checkAvailability(Long bookId) {
         Book book = getBookById(bookId);
-        return book.getBorrowStock() > 0 || book.getPurchaseStock() > 0;
+        return new AvailabilityResponse(
+                book.getBorrowStock() > 0,
+                book.getPurchaseStock() > 0
+        );
     }
 
     public void updateBorrowStock(Long bookId, int delta) {
