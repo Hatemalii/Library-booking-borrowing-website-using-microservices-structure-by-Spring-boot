@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface CatalogClient {
 
     @GetMapping("/books/{id}/availability")
-    Boolean checkAvailability(@PathVariable("id") Long id);
+    AvailabilityResponse checkAvailability(@PathVariable("id") Long id);
 
     @PatchMapping("/books/{id}/purchase-stock")
     Void decrementPurchaseStock(@PathVariable("id") Long id);

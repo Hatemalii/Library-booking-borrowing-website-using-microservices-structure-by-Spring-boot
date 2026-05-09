@@ -2,6 +2,7 @@ package com.library.catalog.service;
 
 import com.library.catalog.model.Author;
 import com.library.catalog.dto.BookRequestDTO;
+import com.library.catalog.dto.AvailabilityResponse;
 import com.library.catalog.model.Book;
 import com.library.catalog.model.Genre;
 import com.library.catalog.repository.AuthorRepository;
@@ -95,9 +96,12 @@ public class BookService {
         return bookRepository.findAll();
     }
 
-    public boolean checkAvailability(Long bookId) {
+    public AvailabilityResponse checkAvailability(Long bookId) {
         Book book = getBookById(bookId);
-        return book.getBorrowStock() > 0 || book.getPurchaseStock() > 0;
+        return new AvailabilityResponse(
+                book.getBorrowStock() > 0,
+                book.getPurchaseStock() > 0
+        );
     }
 
     public void updateBorrowStock(Long bookId, int delta) {

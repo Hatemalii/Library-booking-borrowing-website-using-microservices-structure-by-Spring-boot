@@ -29,8 +29,8 @@ public class PurchaseServiceImpl implements PurchaseService {
 
     @Override
     public OrderResponse createOrder(Long memberId, CreateOrderRequest request) {
-        Boolean isAvailable = catalogClient.checkAvailability(request.getBookId());
-        if (isAvailable == null || !isAvailable) {
+        AvailabilityResponse availability = catalogClient.checkAvailability(request.getBookId());
+        if (availability == null || !availability.isPurchaseAvailable()) {
             throw new RuntimeException("Book is not available for purchase.");
         }
 
