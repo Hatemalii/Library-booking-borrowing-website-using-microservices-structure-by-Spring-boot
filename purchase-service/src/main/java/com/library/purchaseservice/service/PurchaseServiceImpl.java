@@ -4,6 +4,7 @@ import com.library.purchaseservice.dto.CreateOrderRequest;
 import com.library.purchaseservice.dto.OrderResponse;
 import com.library.purchaseservice.entity.Order;
 import com.library.purchaseservice.entity.OrderStatus;
+import com.library.purchaseservice.event.PurchaseEventPublisher;
 import com.library.purchaseservice.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import com.library.purchaseservice.client.CatalogClient;
@@ -21,12 +22,14 @@ public class PurchaseServiceImpl implements PurchaseService {
     private final OrderRepository orderRepository;
     private final CatalogClient catalogClient;
     private final NotificationClient notificationClient;
+    private final PurchaseEventPublisher eventPublisher;
 
     public PurchaseServiceImpl(OrderRepository orderRepository, CatalogClient catalogClient,
-            NotificationClient notificationClient) {
+            NotificationClient notificationClient, PurchaseEventPublisher eventPublisher) {
         this.orderRepository = orderRepository;
         this.catalogClient = catalogClient;
         this.notificationClient = notificationClient;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -48,7 +51,10 @@ public class PurchaseServiceImpl implements PurchaseService {
         Order savedOrder = orderRepository.save(order);
         catalogClient.decrementPurchaseStock(order.getBookId(), -request.getQuantity());
 
+        eventPublisher.publishPurchaseCreated(memberId, request.getBookId());
+
         return mapToOrderResponse(savedOrder);
+
     }
 
     @Override

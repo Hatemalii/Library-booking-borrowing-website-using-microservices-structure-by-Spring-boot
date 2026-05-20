@@ -304,6 +304,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       await apiClient.post("/api/orders", { bookId, quantity: 1 });
     } finally {
+      await new Promise((resolve) => setTimeout(resolve, 500));
       refreshData();
     }
   };

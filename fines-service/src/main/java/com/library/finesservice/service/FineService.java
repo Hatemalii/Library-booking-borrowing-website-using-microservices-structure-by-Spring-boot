@@ -1,9 +1,8 @@
 package com.library.finesservice.service;
 
-import com.library.finesservice.client.NotificationClient;
-import com.library.finesservice.client.NotificationRequest;
 import com.library.finesservice.dto.FineRequest;
 import com.library.finesservice.entity.Fine;
+import com.library.finesservice.event.FineEventPublisher;
 import com.library.finesservice.repository.FineRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,7 @@ import java.util.List;
 public class FineService {
 
     private final FineRepository fineRepository;
-    private final NotificationClient notificationClient;
+    private final FineEventPublisher eventPublisher;
 
     public void issueFine(FineRequest request) {
         Fine fine = new Fine();
@@ -29,12 +28,7 @@ public class FineService {
 
         fineRepository.save(fine);
 
-        notificationClient.sendNotification(NotificationRequest.builder()
-                .userId(request.getUserId())
-                .type("FINE_ISSUED")
-                .title("New Fine Issued")
-                .message("You have been issued a fine of $" + request.getAmount() + " for: " + request.getReason())
-                .build());
+        eventPublisher.publishFineIssued(request.getUserId(), request.getAmount(), request.getReason());
     }
 
     public List<Fine> getMyFines(Long userId) {
@@ -62,12 +56,7 @@ public class FineService {
 
         Fine saved = fineRepository.save(fine);
 
-        notificationClient.sendNotification(NotificationRequest.builder()
-                .userId(fine.getMemberId())
-                .type("FINE_PAID")
-                .title("Fine Paid")
-                .message("Your fine of $" + fine.getAmount() + " has been successfully paid.")
-                .build());
+        eventPublisher.publishFinePaid(fine.getMemberId(), fine.getAmount());
 
         return saved;
     }

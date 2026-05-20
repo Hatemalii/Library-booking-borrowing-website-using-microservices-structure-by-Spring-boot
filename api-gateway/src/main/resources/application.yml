@@ -17,40 +17,40 @@ spring:
             allowCredentials: true
       routes:
         - id: auth-service
-          uri: lb://auth-service
+          uri: http://auth-service:8081
           predicates:
             - Path=/auth/**
 
         - id: catalog-service
-          uri: lb://catalog-service
+          uri: http://catalog-service:8082
           predicates:
-            - Path=/books/**, /authors/**, /genres/**
+            - Path=/books/**,/authors/**,/genres/**
           filters:
             - AuthenticationFilter
 
         - id: purchase-service
-          uri: lb://purchase-service
+          uri: http://purchase-service:8084
           predicates:
-            - Path=/api/orders/**, /purchases/**
+            - Path=/api/orders/**,/purchases/**
           filters:
             - AuthenticationFilter
 
         - id: notification-service
-          uri: lb://notification-service
+          uri: http://notification-service:8086
           predicates:
             - Path=/notifications/**
           filters:
             - AuthenticationFilter
 
         - id: borrow-service
-          uri: lb://borrow-service
+          uri: http://borrow-service:8083
           predicates:
             - Path=/borrows/**
           filters:
             - AuthenticationFilter
 
         - id: fines-service
-          uri: lb://fines-service
+          uri: http://fines-service:8085
           predicates:
             - Path=/fines/**
           filters:
@@ -63,4 +63,3 @@ eureka:
 
 jwt:
   secret: ${JWT_SECRET:ishouldremebertochangethistoenvatsomepoint}
-

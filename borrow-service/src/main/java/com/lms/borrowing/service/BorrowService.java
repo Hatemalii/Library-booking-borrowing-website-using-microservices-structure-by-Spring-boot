@@ -10,8 +10,7 @@ import com.lms.borrowing.client.AvailabilityResponse;
 import com.lms.borrowing.client.CatalogClient;
 import com.lms.borrowing.client.FinesClient;
 import com.lms.borrowing.client.FineRequest;
-import com.lms.borrowing.client.NotificationClient;
-import com.lms.borrowing.client.NotificationRequest;
+import com.lms.borrowing.event.BorrowEventPublisher;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -20,14 +19,15 @@ public class BorrowService {
 
     private final LoanRepository loanRepository;
     private final CatalogClient catalogClient;
-    private final NotificationClient notificationClient;
     private final FinesClient finesClient;
+    private final BorrowEventPublisher eventPublisher;
 
-    public BorrowService(LoanRepository loanRepository, CatalogClient catalogClient, NotificationClient notificationClient, FinesClient finesClient) {
+    public BorrowService(LoanRepository loanRepository, CatalogClient catalogClient, FinesClient finesClient,
+            BorrowEventPublisher eventPublisher) {
         this.loanRepository = loanRepository;
         this.catalogClient = catalogClient;
-        this.notificationClient = notificationClient;
         this.finesClient = finesClient;
+        this.eventPublisher = eventPublisher;
     }
 
     public Loan borrowBook(Long memberId, Long bookId) {
@@ -48,12 +48,7 @@ public class BorrowService {
 
         catalogClient.updateBorrowStock(bookId, -1);
 
-        notificationClient.sendNotification(NotificationRequest.builder()
-                .userId(memberId)
-                .type("BORROW_CONFIRMED")
-                .title("Book Borrowed")
-                .message("You have successfully borrowed book ID " + bookId + ". Due date: " + loan.getDueDate())
-                .build());
+        eventPublisher.publishBookBorrowed(memberId, bookId, loan.getDueDate());
 
         return savedLoan;
     }
@@ -90,12 +85,7 @@ public class BorrowService {
 
         catalogClient.updateBorrowStock(loan.getBookId(), 1);
 
-        notificationClient.sendNotification(NotificationRequest.builder()
-                .userId(loan.getMemberId())
-                .type("RETURN_CONFIRMED")
-                .title("Book Returned")
-                .message("You have successfully returned book ID " + loan.getBookId())
-                .build());
+        eventPublisher.publishBookReturned(loan.getMemberId(), loan.getBookId());
 
         return savedLoan;
     }
